@@ -1,0 +1,573 @@
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Matriz de Pruebas CRM</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+<style>
+td, th { font-family: Calibri, Arial, sans-serif; font-size: 11pt; vertical-align: top; mso-data-placement: same-cell; }
+.header-cell { background-color: #1d3557; color: #ffffff; font-weight: bold; text-align: center; border: 1px solid #1d3557; height: 32px; vertical-align: middle; }
+.row-even { background-color: #f8fafc; }
+.row-odd { background-color: #ffffff; }
+.border-cell { border: 1px solid #cbd5e1; padding: 8px; }
+.center-cell { text-align: center; }
+.prio-alta { background-color: #fee2e2; color: #991b1b; font-weight: bold; text-align: center; }
+.prio-media { background-color: #fef3c7; color: #92400e; font-weight: bold; text-align: center; }
+.prio-baja { background-color: #e0f2fe; color: #075985; font-weight: bold; text-align: center; }
+</style>
+</head>
+<body style="margin: 20px;">
+<table border="0" style="border-collapse: collapse;">
+<colgroup>
+<col width="110">
+<col width="65">
+<col width="320">
+<col width="280">
+<col width="360">
+<col width="330">
+<col width="90">
+</colgroup>
+<tr><td colspan="7" style="font-size: 16pt; font-weight: bold; color: #1d3557; height: 40px; vertical-align: middle;">Matriz de Casos de Prueba - Modulo de Actividades, Tareas, Dashboard y Notificaciones</td></tr>
+<tr><td colspan="7" style="font-size: 10pt; color: #64748b; height: 20px; font-style: italic;">CRM RSG - Integrante 4 (11 Historias de Usuario: HU-36 a HU-46)</td></tr>
+<tr><td colspan="7" style="height: 15px;"></td></tr>
+<tr>
+<th class="header-cell">Suite</th>
+<th class="header-cell">TC ID</th>
+<th class="header-cell">Test Scenario</th>
+<th class="header-cell">Preconditions</th>
+<th class="header-cell">Steps</th>
+<th class="header-cell">Expected Result</th>
+<th class="header-cell">Priority</th>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">1</td>
+<td class="border-cell">HU-36: Registro exitoso de tarea con asignacion, fecha limite valida y prioridad (Camino Feliz).</td>
+<td class="border-cell">1. Usuario autenticado con permiso Tareas:Gestionar. 2. Existen clientes y usuarios registrados en la base de datos.</td>
+<td class="border-cell">1. Ir a Tareas. 2. Clic en &quot;Nueva Tarea&quot;. 3. Ingresar Titulo (&quot;Llamar a Gerente de Compras&quot;). 4. Ingresar Descripcion. 5. Seleccionar Prioridad: &quot;Alta&quot;. 6. Establecer fecha limite futura (3 dias). 7. Seleccionar Cliente y Usuario Responsable. 8. Clic en &quot;Guardar Tarea&quot;.</td>
+<td class="border-cell">La tarea se registra en estado &quot;Pendiente&quot;. Redirige a Tareas, se muestra en el listado, se genera notificacion al usuario asignado y se registra en bitacora.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">2</td>
+<td class="border-cell">HU-36: Validacion de campos obligatorios al intentar registrar una tarea sin titulo.</td>
+<td class="border-cell">1. Usuario en el formulario de creacion de tareas Tareas/Crear.</td>
+<td class="border-cell">1. Dejar el campo &quot;Titulo&quot; vacio. 2. Completar los demas campos (Prioridad, Fecha limite, Cliente). 3. Clic en &quot;Guardar Tarea&quot;.</td>
+<td class="border-cell">El formulario bloquea el envio indicando que el titulo es obligatorio. No se crea ningun registro en la BD ni en bitacora.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">3</td>
+<td class="border-cell">HU-36: Registro de tareas probando cada uno de los niveles de prioridad (Alta, Media, Baja).</td>
+<td class="border-cell">1. Usuario con permisos en Tareas/Crear.</td>
+<td class="border-cell">1. Registrar Tarea 1 con Prioridad &quot;Alta&quot;. 2. Registrar Tarea 2 con Prioridad &quot;Media&quot;. 3. Registrar Tarea 3 con Prioridad &quot;Baja&quot;. 4. Guardar cada una.</td>
+<td class="border-cell">Las tres tareas se guardan correctamente. En la tabla se visualiza cada una con su badge de color (Rojo para Alta, Amarillo para Media, Azul para Baja).</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">4</td>
+<td class="border-cell">HU-36: Asociacion opcional de contacto secundario dependiente del cliente seleccionado.</td>
+<td class="border-cell">1. Existe un cliente con contactos secundarios en contacto_cliente.</td>
+<td class="border-cell">1. En Tareas/Crear, seleccionar el Cliente correspondiente. 2. Desplegar el selector &quot;Contacto Secundario&quot;. 3. Seleccionar un contacto de la lista. 4. Guardar tarea.</td>
+<td class="border-cell">La tarea se almacena guardando id_contacto. En el listado se muestra la empresa y debajo el contacto secundario asociado.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">5</td>
+<td class="border-cell">HU-36: Restriccion de acceso para usuarios sin permiso Tareas:Gestionar.</td>
+<td class="border-cell">1. Usuario autenticado sin permiso Tareas:Gestionar.</td>
+<td class="border-cell">1. Intentar acceder directamente por URL a Tareas/Crear. 2. Enviar una peticion POST a Tareas/Crear.</td>
+<td class="border-cell">El sistema deniega el acceso, muestra mensaje de error en TempData (&quot;No tiene permisos para crear Tareas.&quot;) y redirige al listado o Dashboard.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">6</td>
+<td class="border-cell">HU-36: Asignacion automatica al usuario en sesion cuando no se selecciona responsable explicito.</td>
+<td class="border-cell">1. Usuario vendedor con sesion activa en Tareas/Crear.</td>
+<td class="border-cell">1. Llenar los datos de la tarea dejando el selector de responsable por defecto. 2. Clic en &quot;Guardar Tarea&quot;.</td>
+<td class="border-cell">El controlador asigna automaticamente el id_usuario de la sesion actual (Session[&quot;UsuarioId&quot;]) y la tarea queda visible en su bandeja.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">7</td>
+<td class="border-cell">HU-37: Visualizacion y conteo de tareas agrupadas por prioridad en la vista Tareas/Prioridades.</td>
+<td class="border-cell">1. Existen tareas con prioridades Alta, Media y Baja en la base de datos.</td>
+<td class="border-cell">1. Navegar al menu de Tareas. 2. Seleccionar la vista Tareas/Prioridades.</td>
+<td class="border-cell">La pantalla muestra las tarjetas de metricas con el numero exacto de tareas en Prioridad Alta, Media y Baja, coincidiendo con la base de datos.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">8</td>
+<td class="border-cell">HU-37: Renderizado interactivo del grafico de barras de prioridades en Tareas/Index.</td>
+<td class="border-cell">1. Usuario en el listado general Tareas/Index.</td>
+<td class="border-cell">1. Revisar la seccion de graficos superiores. 2. Inspeccionar el grafico &quot;Distribucion de Prioridades&quot;.</td>
+<td class="border-cell">El grafico de barras ApexCharts se renderiza correctamente con las categorias Alta, Media y Baja y sus cantidades exactas.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">9</td>
+<td class="border-cell">HU-37: Filtrado por usuario y actualizacion reactiva de las estadisticas de prioridad.</td>
+<td class="border-cell">1. Usuario con rol Administrador (RolId = 1) en Tareas/Index.</td>
+<td class="border-cell">1. Desplegar el selector &quot;Propietario / Asignado&quot;. 2. Seleccionar un vendedor. 3. Clic en &quot;Aplicar Filtro&quot;.</td>
+<td class="border-cell">La tabla y graficos se recalculan mostrando unicamente las tareas y distribucion de prioridades del vendedor seleccionado.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">10</td>
+<td class="border-cell">HU-38: Visualizacion de contadores de tareas por estado/categoria en Tareas/Categorias.</td>
+<td class="border-cell">1. Existen tareas en estados Pendiente, En Proceso y Completada en la BD.</td>
+<td class="border-cell">1. Navegar por URL o menu a Tareas/Categorias.</td>
+<td class="border-cell">Se muestran las 3 tarjetas de categorias con el conteo exacto de Pendientes, En Proceso y Completadas.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">11</td>
+<td class="border-cell">HU-38: Renderizado interactivo del grafico de dona de tareas por estado en Tareas/Index.</td>
+<td class="border-cell">1. Usuario en Tareas/Index.</td>
+<td class="border-cell">1. Observar el widget &quot;Tareas por Estado&quot; (Donut Chart). 2. Posicionar el cursor sobre cada segmento de la dona.</td>
+<td class="border-cell">Se despliega el tooltip interactivo mostrando el nombre del estado y la cantidad de tareas asociadas.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">12</td>
+<td class="border-cell">HU-38: Filtrado dinamico del listado por rangos de fecha limite (Hoy, Manana, 7 dias, 30 dias).</td>
+<td class="border-cell">1. Existen tareas con diversas fechas limite (hoy, manana, 5 dias, 20 dias).</td>
+<td class="border-cell">1. Seleccionar filtro &quot;Hoy&quot; y aplicar. 2. Seleccionar &quot;Manana&quot; y aplicar. 3. Seleccionar &quot;Proximos 7 dias&quot; y aplicar. 4. Seleccionar &quot;Proximos 30 dias&quot; y aplicar.</td>
+<td class="border-cell">La tabla solo lista las tareas cuya fecha limite se encuentre estrictamente dentro del rango temporal seleccionado.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">13</td>
+<td class="border-cell">HU-38: Estado vacio del listado cuando ningun registro coincide con el filtro aplicado.</td>
+<td class="border-cell">1. Seleccionar un rango temporal o usuario sin tareas asignadas.</td>
+<td class="border-cell">1. Aplicar filtro temporal &quot;Manana&quot; cuando no hay tareas programadas para ese dia.</td>
+<td class="border-cell">La tabla muestra el mensaje centrado: &quot;No se encontraron tareas registradas.&quot; sin errores de JS ni fallos visuales.</td>
+<td class="border-cell prio-baja">Baja</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">14</td>
+<td class="border-cell">HU-39: Marcado exitoso de tarea como &quot;Completada&quot; con descripcion de cierre (Camino Feliz).</td>
+<td class="border-cell">1. Existe una tarea en estado &quot;Pendiente&quot; visible en Tareas/Index.</td>
+<td class="border-cell">1. Localizar la fila de la tarea. 2. Clic en el boton verde &quot;Completada&quot;. 3. En el modal SweetAlert2, ingresar: &quot;Reunion realizada con exito y cotizacion enviada&quot;. 4. Clic en &quot;Si, completar&quot;.</td>
+<td class="border-cell">Peticion AJAX a Tareas/Completar. La tarea pasa a estado &quot;Completada&quot;, se guarda la descripcion de finalizacion, se registra en bitacora y se actualiza la tabla con badge verde.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">15</td>
+<td class="border-cell">HU-39: Validacion obligatoria del detalle de finalizacion al intentar completar una tarea en blanco.</td>
+<td class="border-cell">1. Tarea en estado &quot;Pendiente&quot; en Tareas/Index.</td>
+<td class="border-cell">1. Clic en el boton &quot;Completada&quot;. 2. Dejar el campo de texto totalmente vacio o solo con espacios. 3. Presionar &quot;Si, completar&quot;.</td>
+<td class="border-cell">SweetAlert2 intercepta la accion y muestra: &quot;Debe ingresar una descripcion para completar la tarea.&quot; No se envia peticion al servidor.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">16</td>
+<td class="border-cell">HU-39: Cancelacion voluntaria del marcado de tarea como completada.</td>
+<td class="border-cell">1. Modal SweetAlert2 de completar tarea abierto.</td>
+<td class="border-cell">1. Clic en el boton &quot;Cancelar&quot; o presionar tecla Escape.</td>
+<td class="border-cell">El modal se cierra sin realizar modificaciones en la base de datos y la tarea permanece en su estado original.</td>
+<td class="border-cell prio-baja">Baja</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">17</td>
+<td class="border-cell">HU-39: Consulta y visualizacion del detalle de finalizacion (&quot;Ver Cierre&quot;).</td>
+<td class="border-cell">1. Existe una tarea completada con descripcion de finalizacion guardada.</td>
+<td class="border-cell">1. En la columna &quot;Descripcion de Finalizacion&quot;, hacer clic en el boton &quot;Ver Cierre&quot;.</td>
+<td class="border-cell">Se abre una alerta emergente mostrando de forma integra el texto redactado por el usuario al momento de cerrar la tarea.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">18</td>
+<td class="border-cell">HU-39: Desaparicion de los botones de accion (&quot;Completada&quot;, &quot;Aplazar&quot;) en tareas ya finalizadas.</td>
+<td class="border-cell">1. La tarea ya se encuentra en estado &quot;Completada&quot;.</td>
+<td class="border-cell">1. Observar la columna &quot;Acciones&quot; de la tarea completada en la tabla.</td>
+<td class="border-cell">Los botones &quot;Completada&quot; y &quot;Aplazar&quot; ya no aparecen renderizados en la fila, impidiendo alterar una tarea ya cerrada.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">19</td>
+<td class="border-cell">HU-40: Aplazamiento o reprogramacion exitosa de tarea con justificacion (Camino Feliz).</td>
+<td class="border-cell">1. Existe una tarea activa en el listado Tareas/Index.</td>
+<td class="border-cell">1. Clic en el boton &quot;Aplazar&quot;. 2. En el modal &quot;Aplazar Tarea Comercial&quot;, seleccionar una nueva fecha limite futura. 3. Ingresar la justificacion: &quot;El cliente solicito postergar la reunion&quot;. 4. Clic en &quot;Confirmar Aplazamiento&quot;.</td>
+<td class="border-cell">Peticion AJAX a Tareas/Posponer. La fecha limite se actualiza, la descripcion incorpora el tag [Aplazada: ...], el estado cambia a &quot;Aplazada&quot;, se genera log en bitacora y se recarga la tabla.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">20</td>
+<td class="border-cell">HU-40: Validacion de campos obligatorios en el modal de aplazamiento.</td>
+<td class="border-cell">1. Modal de aplazamiento de tarea abierto.</td>
+<td class="border-cell">1. Dejar la nueva fecha vacia o no ingresar justificacion. 2. Clic en &quot;Confirmar Aplazamiento&quot;.</td>
+<td class="border-cell">El sistema muestra validacion indicando que ambos campos son obligatorios y evita el envio de datos incompletos.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">21</td>
+<td class="border-cell">HU-40: Consulta de la justificacion de aplazamiento mediante el boton &quot;Ver Razon&quot;.</td>
+<td class="border-cell">1. Existe una tarea en estado &quot;Aplazada&quot;.</td>
+<td class="border-cell">1. Localizar la tarea aplazada en la tabla. 2. Clic en el boton &quot;Ver Razon&quot;.</td>
+<td class="border-cell">Se abre el modal o alerta mostrando el motivo documentado: &quot;Razon de aplazamiento: [motivo ingresado]&quot;.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Tareas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">22</td>
+<td class="border-cell">HU-40: Registro de auditoria en bitacora ante la reprogramacion de una tarea.</td>
+<td class="border-cell">1. Tarea aplazada mediante el procedimiento del TC-19.</td>
+<td class="border-cell">1. Iniciar sesion como Administrador. 2. Navegar a Bitacora. 3. Filtrar por tabla afectada: tareas.</td>
+<td class="border-cell">Se evidencia un registro de tipo &quot;Modificacion&quot; en la tabla tareas con el ID del registro, valor anterior, nuevo estado (&quot;Aplazada&quot;), IP y usuario responsable.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Actividades</td>
+<td class="border-cell center-cell" style="font-weight: bold;">23</td>
+<td class="border-cell">HU-41: Registro exitoso de una nueva actividad comercial de tipo Llamada (Camino Feliz).</td>
+<td class="border-cell">1. Usuario con permisos en Actividades/Crear. 2. Existen clientes creados.</td>
+<td class="border-cell">1. Seleccionar Tipo: &quot;Llamada Telefonica&quot;. 2. Seleccionar Fecha actual y Hora. 3. Seleccionar Cliente relacionado. 4. Ingresar Minuta: &quot;Contacto para validar propuesta corporativa&quot;. 5. Clic en &quot;Registrar Actividad&quot;.</td>
+<td class="border-cell">La actividad se guarda en tabla citas con lugar = &quot;Llamada Telefonica&quot; y estado &quot;Pendiente&quot;. Redirige a Actividades mostrando mensaje de exito y el evento en el timeline.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Actividades</td>
+<td class="border-cell center-cell" style="font-weight: bold;">24</td>
+<td class="border-cell">HU-41: Validacion de campos obligatorios al intentar crear actividad sin descripcion ni fecha.</td>
+<td class="border-cell">1. Usuario en Actividades/Crear.</td>
+<td class="border-cell">1. Dejar los campos Fecha, Hora o Descripcion en blanco. 2. Clic en &quot;Registrar Actividad&quot;.</td>
+<td class="border-cell">El sistema bloquea el envio con mensaje de error: &quot;Todos los campos obligatorios deben ser completados.&quot; No se crea ningun registro nulo.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Actividades</td>
+<td class="border-cell center-cell" style="font-weight: bold;">25</td>
+<td class="border-cell">HU-41: Renderizado cronologico y diferenciacion de iconos en el Timeline segun tipo de interaccion.</td>
+<td class="border-cell">1. Existen actividades de tipo Llamada, Correo, Reunion Presencial y Reunion Virtual.</td>
+<td class="border-cell">1. Ingresar a Actividades. 2. Revisar la linea de tiempo (Timeline).</td>
+<td class="border-cell">Cada evento se agrupa por fecha. Llamadas muestran icono de telefono (verde), correos sobre (azul), presenciales icono de grupo (amarillo) y virtuales icono de monitor (rojo).</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Actividades</td>
+<td class="border-cell center-cell" style="font-weight: bold;">26</td>
+<td class="border-cell">HU-41: Filtrado temporal de actividades en el timeline (Dia, Semana, Mes, Todo).</td>
+<td class="border-cell">1. Existen actividades distribuidas en el mes actual y meses pasados.</td>
+<td class="border-cell">1. En el selector filtro-actividades, cambiar a &quot;Hoy&quot;. 2. Cambiar a &quot;Ultima Semana&quot;. 3. Cambiar a &quot;Ultimo Mes&quot;.</td>
+<td class="border-cell">La pagina recarga mostrando exclusivamente las actividades del rango temporal seleccionado y actualiza los contadores de cabecera.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Actividades</td>
+<td class="border-cell center-cell" style="font-weight: bold;">27</td>
+<td class="border-cell">HU-41: Filtrado por estado de actividad (Pendientes, Realizadas, Aplazadas, Canceladas).</td>
+<td class="border-cell">1. Existen actividades en diversos estados en Actividades/Index.</td>
+<td class="border-cell">1. En el selector filtro-estado-actividades, seleccionar &quot;Realizadas&quot;. 2. Cambiar a &quot;Aplazadas&quot;. 3. Cambiar a &quot;Canceladas&quot;.</td>
+<td class="border-cell">El timeline se filtra mostrando unicamente los eventos que coinciden con el estado seleccionado.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Actividades</td>
+<td class="border-cell center-cell" style="font-weight: bold;">28</td>
+<td class="border-cell">HU-41: Marcado de actividad como &quot;Completada/Realizada&quot; desde el timeline.</td>
+<td class="border-cell">1. Actividad en estado &quot;Pendiente&quot; visible en el timeline.</td>
+<td class="border-cell">1. Clic en el boton verde &quot;Completada&quot; de la tarjeta. 2. Confirmar en el modal SweetAlert2.</td>
+<td class="border-cell">Peticion AJAX a Actividades/Completar. La actividad se actualiza a estado &quot;Completada&quot;, el badge cambia a &quot;Realizada&quot;, se registra en bitacora y se ocultan botones de accion.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Actividades</td>
+<td class="border-cell center-cell" style="font-weight: bold;">29</td>
+<td class="border-cell">HU-41: Aplazamiento de actividad con nueva fecha y justificacion desde el timeline.</td>
+<td class="border-cell">1. Actividad en estado &quot;Pendiente&quot; en el timeline.</td>
+<td class="border-cell">1. Clic en el boton &quot;Aplazar&quot; de la actividad. 2. Ingresar nueva fecha y justificacion en el modal. 3. Clic en &quot;Confirmar Aplazamiento&quot;.</td>
+<td class="border-cell">Peticion AJAX a Actividades/Posponer. La actividad cambia a estado &quot;Aplazada&quot;, se muestra el texto de justificacion y se actualiza la fecha.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Actividades</td>
+<td class="border-cell center-cell" style="font-weight: bold;">30</td>
+<td class="border-cell">HU-41: Cancelacion de actividad comercial con confirmacion SweetAlert2.</td>
+<td class="border-cell">1. Actividad pendiente en el timeline.</td>
+<td class="border-cell">1. Clic en el boton rojo &quot;Cancelar&quot;. 2. En el dialogo de confirmacion, hacer clic en &quot;Si, cancelar&quot;.</td>
+<td class="border-cell">Peticion AJAX a Actividades/Cancelar. La actividad pasa a estado &quot;Cancelada&quot; con badge rojo y se registra el evento en bitacora.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Actividades</td>
+<td class="border-cell center-cell" style="font-weight: bold;">31</td>
+<td class="border-cell">HU-41: Control de privacidad por rol de usuario en la visualizacion de actividades.</td>
+<td class="border-cell">1. Existen actividades de varios vendedores. 2. Usuario vendedor autenticado.</td>
+<td class="border-cell">1. Iniciar sesion como Vendedor (Rol != 1). 2. Navegar a Actividades.</td>
+<td class="border-cell">El vendedor solo visualiza en su timeline las actividades asignadas a su propio usuario (id_usuario == currentUserId), garantizando privacidad.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Citas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">32</td>
+<td class="border-cell">HU-42: Agendamiento exitoso de una cita comercial con cliente y fecha programada (Camino Feliz).</td>
+<td class="border-cell">1. Usuario autenticado con acceso al modulo de citas.</td>
+<td class="border-cell">1. Navegar a la vista de citas. 2. Seleccionar el Cliente. 3. Ingresar el Asunto de la reunion. 4. Seleccionar Fecha y Hora comercial. 5. Enviar el formulario (POST Citas/Agendar).</td>
+<td class="border-cell">La cita se inserta en la BD vinculada al cliente y vendedor en sesion con estado &quot;Programada&quot;. Redirige a Citas/Index mostrando la cita.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Citas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">33</td>
+<td class="border-cell">HU-42: Visualizacion organizada de la agenda de citas comerciales en Citas/Index.</td>
+<td class="border-cell">1. Existen citas comerciales programadas en la BD.</td>
+<td class="border-cell">1. Navegar a Citas/Index. 2. Inspeccionar la tabla &quot;Proximas Reuniones y Seguimientos&quot;.</td>
+<td class="border-cell">La tabla lista las columnas &quot;Cliente / Empresa&quot;, &quot;Asunto de la Reunion&quot; y &quot;Fecha y Hora Programada&quot; con formato legible (dd/MM/yyyy hh:mm).</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Citas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">34</td>
+<td class="border-cell">HU-42: Despliegue de estado vacio cuando no existen citas comerciales agendadas.</td>
+<td class="border-cell">1. Base de datos sin registros en citas o usuario sin citas asignadas.</td>
+<td class="border-cell">1. Navegar a Citas/Index.</td>
+<td class="border-cell">La tabla renderiza una fila con texto informativo: &quot;No hay reuniones agendadas en el calendario comercial.&quot;</td>
+<td class="border-cell prio-baja">Baja</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Citas</td>
+<td class="border-cell center-cell" style="font-weight: bold;">35</td>
+<td class="border-cell">HU-42: Validacion de seguridad con token anti-falsificacion en el agendamiento de citas.</td>
+<td class="border-cell">1. Formulario de agendamiento en pantalla.</td>
+<td class="border-cell">1. Intentar enviar peticion POST a Citas/Agendar sin incluir o alterando el __RequestVerificationToken.</td>
+<td class="border-cell">El servidor bloquea la solicitud respondiendo con error HTTP 400 (Bad Request / Antiforgery validation failed).</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">36</td>
+<td class="border-cell">HU-43: Disparo automatico de alerta preventiva para tareas proximas a vencer (&lt;= 2 dias).</td>
+<td class="border-cell">1. Existe una tarea con fecha limite de hoy o en los proximos 2 dias con alerta_disparada = 0.</td>
+<td class="border-cell">1. Iniciar sesion o ingresar al modulo de Tareas o Dashboard.</td>
+<td class="border-cell">El metodo VerificarYGenerarAlertas detecta la proximidad de la fecha limite, inserta en notificaciones (&quot;Alerta de Seguimiento: La tarea requiere atencion&quot;) y marca alerta_disparada = 1.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">37</td>
+<td class="border-cell">HU-43: Disparo automatico de alerta para tareas vencidas (fecha limite anterior a hoy).</td>
+<td class="border-cell">1. Existe una tarea no completada cuya fecha limite ya expiro.</td>
+<td class="border-cell">1. El usuario asignado ingresa al sistema.</td>
+<td class="border-cell">Se crea la notificacion: &quot;Alerta de Seguimiento: La tarea requiere atencion. ¡Esta VENCIDA desde el dd/MM/yyyy!&quot;.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">38</td>
+<td class="border-cell">HU-43: Prevencion de duplicidad de alertas para una misma tarea proxima a vencer.</td>
+<td class="border-cell">1. La alerta ya fue generada previamente (alerta_disparada = 1).</td>
+<td class="border-cell">1. Recargar la pagina de Tareas multiples veces.</td>
+<td class="border-cell">El sistema valida la bandera alerta_disparada y no inserta notificaciones repetidas en la base de datos.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">39</td>
+<td class="border-cell">HU-43: Visualizacion del contador y badge de notificaciones no leidas en el Navbar superior.</td>
+<td class="border-cell">1. El usuario tiene 3 notificaciones con leida = 0.</td>
+<td class="border-cell">1. Cargar cualquier vista del sistema que utilice _Layout.cshtml.</td>
+<td class="border-cell">El icono de campana en el header muestra un badge rojo con el numero &quot;3&quot; y el texto en el menu indica &quot;3 Nuevas&quot;.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">40</td>
+<td class="border-cell">HU-43: Despliegue de alertas emergentes tipo Toast (SweetAlert2) al iniciar sesion.</td>
+<td class="border-cell">1. Existen notificaciones no leidas que no se han mostrado en la sesion actual (sessionStorage).</td>
+<td class="border-cell">1. Iniciar sesion y cargar el Dashboard.</td>
+<td class="border-cell">En la esquina superior derecha aparecen sucesivamente los Toast con el icono y el mensaje de la tarea o cita proxima a vencer.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">41</td>
+<td class="border-cell">HU-43: Despliegue del dropdown de notificaciones rapidas al hacer clic en la campana.</td>
+<td class="border-cell">1. Usuario hace clic en el icono #notificationDropdown.</td>
+<td class="border-cell">1. Clic en la campana del Navbar.</td>
+<td class="border-cell">Se despliega el panel desplegable listando las notificaciones no leidas destacadas en negrita y con punto azul.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">42</td>
+<td class="border-cell">HU-43: Visualizacion del Centro de Notificaciones completo (Notificaciones/Index).</td>
+<td class="border-cell">1. Usuario con historial de notificaciones leidas y no leidas.</td>
+<td class="border-cell">1. Navegar a Notificaciones/Index.</td>
+<td class="border-cell">Se renderiza la lista completa de notificaciones con fecha de registro, mensaje y estado visual de lectura.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">43</td>
+<td class="border-cell">HU-44: Marcado individual de notificacion como leida desde el dropdown o listado.</td>
+<td class="border-cell">1. Existen notificaciones no leidas (leida = 0).</td>
+<td class="border-cell">1. Clic en una notificacion no leida dentro del dropdown o bandeja.</td>
+<td class="border-cell">Llamada AJAX a Notificaciones/MarcarComoLeida. La notificacion pasa a leida = 1, el badge de la campana se reduce en 1 y el texto cambia a atenuado (text-muted).</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">44</td>
+<td class="border-cell">HU-44: Marcado masivo de todas las notificaciones como leidas.</td>
+<td class="border-cell">1. El usuario tiene multiples notificaciones no leidas.</td>
+<td class="border-cell">1. Abrir el menu de notificaciones o centro de notificaciones. 2. Clic en el boton &quot;Marcar todas como leidas&quot;.</td>
+<td class="border-cell">Llamada AJAX a Notificaciones/MarcarTodasComoLeidas. Todas las notificaciones del usuario pasan a leida = 1, el badge se oculta y el contador cambia a &quot;0 Nuevas&quot;.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">45</td>
+<td class="border-cell">HU-44: Persistencia del estado de lectura tras recargar el navegador.</td>
+<td class="border-cell">1. Notificaciones marcadas como leidas en el TC-44.</td>
+<td class="border-cell">1. Presionar F5 o cerrar y volver a abrir la sesion.</td>
+<td class="border-cell">Las notificaciones continuan figurando como leidas; no se disparan popups emergentes repetidos ni se incrementa el badge.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Notificaciones</td>
+<td class="border-cell center-cell" style="font-weight: bold;">46</td>
+<td class="border-cell">HU-44: Manejo de sesion expirada al intentar marcar notificaciones como leidas.</td>
+<td class="border-cell">1. Sesion de usuario caducada o nula.</td>
+<td class="border-cell">1. Enviar una peticion a Notificaciones/MarcarTodasComoLeidas.</td>
+<td class="border-cell">El controlador detecta Session[&quot;UsuarioId&quot;] == null y retorna JSON { success = false, mensaje = &quot;Sesion no valida&quot; } sin error 500 no controlado.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">47</td>
+<td class="border-cell">HU-45: Visualizacion correcta de tarjetas de metricas en tiempo real (Clientes, Oportunidades, Tareas, Usuarios).</td>
+<td class="border-cell">1. Existen registros de clientes, oportunidades, tareas y usuarios en la BD.</td>
+<td class="border-cell">1. Navegar a la pantalla principal Dashboard/Index. 2. Inspeccionar los 4 paneles superiores (KPI cards).</td>
+<td class="border-cell">Cada tarjeta muestra el total real obtenido de la BD: Total Clientes, Total Oportunidades activas, Tareas pendientes y Usuarios activos del CRM.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">48</td>
+<td class="border-cell">HU-45: Filtrado dinamico global de metricas por periodo temporal (Hoy, Semana, Mes, Ano, Todos).</td>
+<td class="border-cell">1. Usuario en Dashboard/Index.</td>
+<td class="border-cell">1. Cambiar filtro-global a &quot;Hoy&quot;. 2. Cambiar a &quot;Ultima Semana&quot;. 3. Cambiar a &quot;Ultimo Mes&quot;. 4. Cambiar a &quot;Ultimo Ano&quot;.</td>
+<td class="border-cell">La URL actualiza ?filtro= y todas las tarjetas de metricas, graficos y listas se recalculan reflejando unicamente los movimientos del periodo seleccionado.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">49</td>
+<td class="border-cell">HU-45: Segmentacion de metricas y privacidad segun el rol del usuario (Admin vs Vendedor).</td>
+<td class="border-cell">1. Usuario con rol Vendedor (RolId != 1).</td>
+<td class="border-cell">1. Iniciar sesion con cuenta de vendedor. 2. Visualizar Dashboard/Index.</td>
+<td class="border-cell">Las tarjetas muestran unicamente los clientes asignados al vendedor (id_usuario = @UsuarioId), sus oportunidades y sus tareas pendientes, protegiendo los datos ajenos.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">50</td>
+<td class="border-cell">HU-45: Visualizacion del listado de tareas pendientes proximas con indicador de prioridad en Dashboard.</td>
+<td class="border-cell">1. Existen tareas pendientes con diversas fechas limite.</td>
+<td class="border-cell">1. Observar la seccion &quot;Tareas Pendientes&quot; del Dashboard.</td>
+<td class="border-cell">Se listan las 5 tareas mas proximas ordenadas ascendentemente por fecha limite, con su titulo, fecha y etiqueta de prioridad correspondiente.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">51</td>
+<td class="border-cell">HU-45: Visualizacion del bloque de Recomendaciones Inteligentes de Seguimiento (HU-031).</td>
+<td class="border-cell">1. Existen clientes que no cuentan con oportunidades activas o tareas de seguimiento.</td>
+<td class="border-cell">1. Revisar el panel &quot;Recomendaciones Inteligentes de Seguimiento&quot; en Dashboard.</td>
+<td class="border-cell">El sistema genera recomendaciones automaticas (ej. &quot;Sin oportunidades: [Empresa]&quot; con boton para crear oportunidad, o &quot;Sin tareas activas&quot; para programar tarea).</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">52</td>
+<td class="border-cell">HU-45: Visualizacion del feed de auditoria en tiempo real de ultimas acciones del sistema (Bitacora).</td>
+<td class="border-cell">1. Se han realizado acciones recientes de creacion o modificacion en el CRM.</td>
+<td class="border-cell">1. Revisar la seccion &quot;Ultimas Acciones en el Sistema&quot;.</td>
+<td class="border-cell">Se listan los ultimos 5 eventos de bitacora indicando modulo afectado, accion (Creacion, Modificacion, Eliminacion), usuario ejecutor y hora.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">53</td>
+<td class="border-cell">HU-46: Visualizacion de la tabla de rendimiento y productividad de vendedores (Exclusivo Administrador).</td>
+<td class="border-cell">1. Usuario autenticado con rol Administrador (Session[&quot;RolId&quot;] == 1).</td>
+<td class="border-cell">1. Ingresar a Dashboard. 2. Desplazarse a la seccion &quot;Rendimiento y Productividad de Vendedores&quot;.</td>
+<td class="border-cell">Se muestra la tabla comparativa listando a cada colaborador con el conteo de sus Clientes asignados, Oportunidades activas y Tareas a cargo.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">54</td>
+<td class="border-cell">HU-46: Restriccion de visibilidad de la tabla de productividad para usuarios no administradores.</td>
+<td class="border-cell">1. Usuario autenticado con rol Vendedor o Gestor (Session[&quot;RolId&quot;] != 1).</td>
+<td class="border-cell">1. Ingresar a Dashboard. 2. Inspeccionar la pagina.</td>
+<td class="border-cell">La tabla de rendimiento de vendedores no se muestra en el DOM ni esta disponible para perfiles sin privilegios de administracion.</td>
+<td class="border-cell prio-alta">Alta</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">55</td>
+<td class="border-cell">HU-46: Renderizado del grafico de area de cantidad de citas agendadas por fecha (#eventos-line-chart).</td>
+<td class="border-cell">1. Existen citas comerciales registradas en diferentes fechas.</td>
+<td class="border-cell">1. Verificar el grafico de area principal del Dashboard.</td>
+<td class="border-cell">ApexCharts renderiza la curva suave con los ejes X (fechas/horas) y Y (cantidad de citas), permitiendo interactuar con el tooltip flotante.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">56</td>
+<td class="border-cell">HU-46: Renderizado del grafico de dona de proporcion por estados de citas (#estados-donut-chart).</td>
+<td class="border-cell">1. Existen citas en estados Completadas, Pendientes, Canceladas y Aplazadas.</td>
+<td class="border-cell">1. Inspeccionar el grafico de dona en el Dashboard.</td>
+<td class="border-cell">El grafico muestra la distribucion porcentual exacta de cada estado y su leyenda interactiva en la parte inferior.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">57</td>
+<td class="border-cell">HU-46: Renderizado del grafico de barras de ganancias totales por cliente (#ganancias-bar-chart).</td>
+<td class="border-cell">1. Existen oportunidades en etapa &quot;Ganada&quot; con valor estimado asignado.</td>
+<td class="border-cell">1. Inspeccionar el grafico de barras de ganancias en el Dashboard.</td>
+<td class="border-cell">Se muestra el grafico de barras con el top 5 de clientes que mas ingresos han generado en colones, con etiquetas formateadas numericamente.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+<tr class="row-odd">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">58</td>
+<td class="border-cell">HU-46: Adaptabilidad de los graficos estadisticos al cambio de tema visual (Modo Claro vs Modo Oscuro).</td>
+<td class="border-cell">1. Usuario con configuracion de modo oscuro activada en su perfil (crm_sidebar_skin = dark).</td>
+<td class="border-cell">1. Cargar el Dashboard en modo oscuro.</td>
+<td class="border-cell">ApexCharts detecta el contraste de fondo (chartThemeMode = dark) y renderiza textos de ejes, cuadriculas y leyendas en colores claros/blancos legibles.</td>
+<td class="border-cell prio-baja">Baja</td>
+</tr>
+<tr class="row-even">
+<td class="border-cell" style="font-weight: bold;">Dashboard</td>
+<td class="border-cell center-cell" style="font-weight: bold;">59</td>
+<td class="border-cell">HU-46: Estabilidad de los graficos y tablas ante vendedores nuevos con cero registros o datos nulos.</td>
+<td class="border-cell">1. Se registra un usuario nuevo en el CRM que no posee clientes ni oportunidades asociadas.</td>
+<td class="border-cell">1. Iniciar sesion como Administrador y cargar el Dashboard.</td>
+<td class="border-cell">El vendedor nuevo figura en la tabla de productividad con valores en 0. Los graficos calculan sin arrojar errores de division por cero o excepciones en consola.</td>
+<td class="border-cell prio-media">Media</td>
+</tr>
+</table>
+</body>
+</html>

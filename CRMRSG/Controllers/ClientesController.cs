@@ -320,8 +320,10 @@ namespace CRMRSG.Controllers
 
         // POST: Clientes/Eliminar/5
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult Eliminar(int id)
         {
+            // Verificar permiso
             if (!TienePermiso("Clientes:Gestionar"))
             {
                 return Json(new { success = false, message = "No autorizado" });
@@ -335,7 +337,35 @@ namespace CRMRSG.Controllers
                     commandType: CommandType.StoredProcedure
                 );
 
-                if (clienteEliminar != null)
+                if (clienteEliminar == null)
+                {
+                    return Json(new { success = false, message = "Cliente no encontrado." });
+                }
+
+                // Verificar dependencias antes de eliminar (contactos, notas, oportunidades)
+                var tieneContactos = db.ExecuteScalar<int>(
+                    "SELECT COUNT(1) FROM contactos WHERE id_cliente = @IdCliente",
+                    new { IdCliente = id }
+                ) > 0;
+                var tieneNotas = db.ExecuteScalar<int>(
+                    "SELECT COUNT(1) FROM notas WHERE id_cliente = @IdCliente",
+                    new { IdCliente = id }
+                ) > 0;
+                var tieneOportunidades = db.ExecuteScalar<int>(
+                    "SELECT COUNT(1) FROM oportunidades WHERE id_cliente = @IdCliente",
+                    new { IdCliente = id }
+                ) > 0;
+
+                if (tieneContactos || tieneNotas || tieneOportunidades)
+                {
+                    // Opcional: eliminar cascada o impedir
+                    return Json(new {
+                        success = false,
+                        message = "No se puede eliminar el cliente porque tiene datos relacionados (contactos, notas u oportunidades)."
+                    });
+                }
+
+                try
                 {
                     db.Execute(
                         "sp_clientes_eliminar",
@@ -359,20 +389,15 @@ namespace CRMRSG.Controllers
                         },
                         commandType: CommandType.StoredProcedure
                     );
-
-                    return Json(new
-                    {
-                        success = true,
-                        message = "Cliente eliminado correctamente."
-                    });
+                }
+                catch (Exception ex)
+                {
+                    // Capturar error de FK u otro
+                    return Json(new { success = false, message = "Error al eliminar el cliente: " + ex.Message });
                 }
             }
 
-            return Json(new
-            {
-                success = false,
-                message = "No se pudo encontrar el cliente."
-            });
+            return Json(new { success = true, message = "Cliente eliminado correctamente." });
         }
 
         // GET: clientes/ExportarClientesCSV
