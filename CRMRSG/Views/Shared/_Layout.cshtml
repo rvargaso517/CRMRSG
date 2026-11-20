@@ -231,7 +231,7 @@
         <header class="main-header">
             <div class="d-flex align-items-center logo-box justify-content-start">
                 <a href="@Url.Action("Index", "Dashboard")" class="logo" style="display: block !important; width: 100% !important; height: 100% !important; line-height: 60px !important; padding: 0 15px !important; opacity: 1 !important; visibility: visible !important; text-decoration: none !important;">
-                    <img src="@Url.Content("~/Content/images/logo/rsg_logo.jpg")" alt="RSG Logo" style="max-height: 45px !important; width: auto !important; display: inline-block !important; vertical-align: middle !important; visibility: visible !important; opacity: 1 !important; border: none !important; filter: invert(1) !important; mix-blend-mode: screen !important;">
+                    <img src="@Url.Content("~/Content/images/logo/rsg_logo.jpg")" alt="RSG Logo" id="sidebar-logo-img" style="max-height: 45px !important; width: auto !important; display: inline-block !important; vertical-align: middle !important; visibility: visible !important; opacity: 1 !important; border: none !important;">
                 </a>
             </div>
 
@@ -339,6 +339,7 @@
                                     <ul class="treeview-menu">
                                         <li><a href="@Url.Action("Index", "Clientes")"><i class="icon-Commit"><span class="path1"></span><span class="path2"></span></i>Todos los Clientes</a></li>
                                         <li><a href="@Url.Action("Crear", "Clientes")"><i class="icon-Commit"><span class="path1"></span><span class="path2"></span></i>Nuevo Cliente</a></li>
+                                        <li><a href="@Url.Action("Index", "Contactos")"><i class="icon-Commit"><span class="path1"></span><span class="path2"></span></i>Contactos Secundarios</a></li>
                                     </ul>
                                 </li>
                             }
@@ -735,7 +736,7 @@
                 <text>
                 Swal.fire({
                     title: '¡Éxito!',
-                    text: '@TempData["Success"]',
+                    html: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(System.Web.HttpUtility.HtmlDecode(TempData["Success"].ToString()))),
                     icon: 'success',
                     toast: true,
                     position: 'top-end',
@@ -754,7 +755,7 @@
                 <text>
                 Swal.fire({
                     title: 'Error',
-                    text: '@TempData["Error"]',
+                    html: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(System.Web.HttpUtility.HtmlDecode(TempData["Error"].ToString()))),
                     icon: 'error',
                     toast: true,
                     position: 'top-end',

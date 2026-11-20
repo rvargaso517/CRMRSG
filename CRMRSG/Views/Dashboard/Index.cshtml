@@ -382,6 +382,24 @@
     }
 </div>
 
+<!-- Gráfico de Ganancia Estimada y Periodo de Clientes -->
+<div class="row">
+    <div class="col-12">
+        <div class="box">
+            <div class="box-header with-border d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h4 class="box-title" style="color: #040A2D;"><i class="ti-stats-up text-primary me-2"></i> Ganancia Estimada por Periodo de Clientes</h4>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="badge badge-primary-light fs-12">Proyección de Cartera</span>
+                    <h5 class="text-success fw-bold mb-0">Total Estimado: $@(ViewBag.TotalGananciaEstimada != null ? ((decimal)ViewBag.TotalGananciaEstimada).ToString("N2") : "0.00")</h5>
+                </div>
+            </div>
+            <div class="box-body">
+                <div id="ganancia-periodo-chart" style="min-height: 280px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section scripts {
     <script src="@Url.Content("~/Content/assets/vendor_components/apexcharts-bundle/dist/apexcharts.js")"></script>
 
@@ -623,6 +641,94 @@ if ($('#ganancias-bar-chart').length > 0) {
         }
     };
     new ApexCharts(document.querySelector("#ganancias-bar-chart"), optionsBar).render();
+}
+
+// Gráfico de Ganancia Estimada por Periodo de Clientes (HU nueva solicitud)
+if ($('#ganancia-periodo-chart').length > 0) {
+    var clientesEstimados = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.GananciaEstimadaLabels ?? new string[0]));
+    var montosEstimados = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.GananciaEstimadaValues ?? new decimal[0]));
+    var periodosEstimados = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.GananciaEstimadaPeriodos ?? new string[0]));
+
+    var optionsEstimado = {
+        series: [{
+            name: 'Ganancia Estimada',
+            data: montosEstimados
+        }],
+        chart: {
+            type: 'bar',
+            height: 350,
+            toolbar: { show: true },
+            background: 'transparent',
+            redrawOnWindowResize: true
+        },
+        theme: { mode: chartThemeMode },
+        plotOptions: {
+            bar: {
+                borderRadius: 6,
+                horizontal: false,
+                columnWidth: '55%',
+                distributed: true,
+                dataLabels: {
+                    position: 'top'
+                }
+            }
+        },
+        dataLabels: {
+            enabled: true,
+            formatter: function (val, opt) {
+                if (val <= 0) return "$0";
+                var idx = opt ? opt.dataPointIndex : -1;
+                var per = (periodosEstimados && idx >= 0 && periodosEstimados[idx]) ? " (" + periodosEstimados[idx] + ")" : "";
+                return "$" + Math.floor(val).toLocaleString() + per;
+            },
+            style: {
+                colors: [chartLabelColor],
+                fontSize: '11px',
+                fontWeight: 600
+            },
+            offsetY: -22
+        },
+        colors: selectedColors.bar,
+        xaxis: {
+            categories: clientesEstimados,
+            labels: {
+                rotate: -45,
+                rotateAlways: true,
+                style: {
+                    colors: chartLabelColor,
+                    fontWeight: 600,
+                    fontSize: '11px'
+                }
+            }
+        },
+        yaxis: {
+            labels: {
+                style: { colors: chartLabelColor },
+                formatter: function (val) {
+                    return "$" + Math.floor(val).toLocaleString();
+                }
+            }
+        },
+        grid: {
+            borderColor: chartThemeMode === 'dark' ? '#444' : '#ededed',
+            strokeDashArray: 4
+        },
+        tooltip: {
+            enabled: true,
+            theme: chartThemeMode,
+            y: {
+                formatter: function (val, opt) {
+                    var idx = opt ? opt.dataPointIndex : -1;
+                    var per = (periodosEstimados && idx >= 0 && periodosEstimados[idx]) ? " | Periodo: " + periodosEstimados[idx] : "";
+                    return "$" + Number(val).toLocaleString() + per;
+                }
+            }
+        },
+        legend: {
+            show: false
+        }
+    };
+    new ApexCharts(document.querySelector("#ganancia-periodo-chart"), optionsEstimado).render();
 }
 
             // Script para Redactor de Correos Inteligente (HU-032)

@@ -1,4 +1,4 @@
-﻿@{
+@{
     Layout = null;
 }
 <!DOCTYPE html>
@@ -35,8 +35,8 @@
                     <div class="col-lg-5 col-md-5 col-12">                        
                         <div class="bg-white rounded10 shadow-lg">
                             <div class="content-top-agile p-20 pb-0">
-                                <h2 class="mb-10 fw-600 text-primary">Forgot Password ?</h2>
-                                <p class="mb-0 text-fade">Enter your email to reset your password.</p>
+                                <h2 class="mb-10 fw-600 text-primary">Cambiar Contraseña</h2>
+                                <p class="mb-0 text-fade">Ingrese sus credenciales actuales y elija su nueva contraseña.</p>
                             </div>
                             <div class="p-40">
                                 @if (ViewBag.Error != null)
@@ -47,21 +47,50 @@
                                 {
                                     <div class="alert alert-success" role="alert">@ViewBag.Success</div>
                                 }
+                                <div class="alert alert-info py-10 px-15 mb-20" style="font-size: 13px;">
+                                    <i class="fa fa-info-circle me-5"></i> <strong>Política de Seguridad:</strong> La contraseña debe contener al menos 8 caracteres, una letra mayúscula, un número y un carácter especial (ej. !@@#$%^&*).
+                                </div>
                                 @using (Html.BeginForm("CambiarContrasena", "Autenticacion", FormMethod.Post))
                                 {
                                     @Html.AntiForgeryToken()
                                     <div class="form-group">
+                                        <label class="form-label text-dark fw-500 mb-5">Correo Electrónico</label>
                                         <div class="input-group mb-3">
                                             <span class="input-group-text bg-transparent"><i class="text-fade ti-email"></i></span>
-                                            <input type="email" name="correo" class="form-control ps-15 bg-transparent" placeholder="Your Email" required />
+                                            <input type="email" name="correo" class="form-control ps-15 bg-transparent" placeholder="ejemplo@gmail.com" required />
                                         </div>
                                     </div>
-                                      <div class="row">
-                                        <div class="col-12 text-center">
-                                          <button type="submit" class="btn btn-primary w-p100 mt-10">Reset</button>
+                                    <div class="form-group">
+                                        <label class="form-label text-dark fw-500 mb-5">Contraseña Anterior / Vieja</label>
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text bg-transparent"><i class="text-fade ti-key"></i></span>
+                                            <input type="password" name="contrasenaActual" class="form-control ps-15 bg-transparent" placeholder="Contraseña anterior" required />
                                         </div>
-                                      </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label text-dark fw-500 mb-5">Nueva Contraseña</label>
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text bg-transparent"><i class="text-fade ti-lock"></i></span>
+                                            <input type="password" name="nuevaContrasena" class="form-control ps-15 bg-transparent" placeholder="Mínimo 8 caracteres, mayúscula, número, especial" required />
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label text-dark fw-500 mb-5">Confirmar Nueva Contraseña</label>
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text bg-transparent"><i class="text-fade ti-lock"></i></span>
+                                            <input type="password" name="confirmarNueva" class="form-control ps-15 bg-transparent" placeholder="Repita la nueva contraseña" required />
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-12 text-center">
+                                          <button type="submit" class="btn btn-primary w-p100 mt-10">Actualizar Contraseña</button>
+                                        </div>
+                                    </div>
                                 }
+                                <div class="text-center">
+                                    <p class="mt-15 mb-0 text-fade">¿No recuerda la contraseña vieja? <a href="@Url.Action("SolicitarCambioContrasena", "Autenticacion")" class="text-primary ms-5">Recuperar por Correo</a></p>
+                                    <p class="mt-5 mb-0 text-fade"><a href="@Url.Action("Login", "Autenticacion")" class="text-primary">Volver al Inicio de Sesión</a></p>
+                                </div>
                             </div>
                         </div>
                     </div>

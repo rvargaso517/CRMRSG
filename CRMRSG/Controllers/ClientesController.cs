@@ -92,6 +92,8 @@ namespace CRMRSG.Controllers
                     commandType: CommandType.StoredProcedure
                 ).ToList();
 
+                ClienteMetadataService.Enrich(clienteDetalle);
+
                 return View(clienteDetalle);
             }
         }
@@ -110,7 +112,7 @@ namespace CRMRSG.Controllers
         // POST: Clientes/Crear
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Crear(cliente nuevoCliente)
+        public ActionResult Crear(cliente nuevoCliente, System.Web.HttpPostedFileBase logoEmpresa)
         {
             if (!TienePermiso("Clientes:Gestionar"))
             {
@@ -148,6 +150,21 @@ namespace CRMRSG.Controllers
 
             if (ModelState.IsValid)
             {
+                // Procesar subida del logo de la empresa si existe
+                if (logoEmpresa != null && logoEmpresa.ContentLength > 0)
+                {
+                    try
+                    {
+                        string uploadDir = Server.MapPath("~/Content/images/logos_clientes");
+                        if (!System.IO.Directory.Exists(uploadDir)) System.IO.Directory.CreateDirectory(uploadDir);
+                        string fileName = Guid.NewGuid().ToString("N").Substring(0, 8) + "_" + System.IO.Path.GetFileName(logoEmpresa.FileName);
+                        string fullPath = System.IO.Path.Combine(uploadDir, fileName);
+                        logoEmpresa.SaveAs(fullPath);
+                        nuevoCliente.logo_url = "/Content/images/logos_clientes/" + fileName;
+                    }
+                    catch { }
+                }
+
                 nuevoCliente.fecha_registro = DateTime.Now;
                 nuevoCliente.id_usuario = Session["UsuarioId"] != null
                     ? (int)Session["UsuarioId"]
@@ -170,6 +187,16 @@ namespace CRMRSG.Controllers
                         commandType: CommandType.StoredProcedure
                     );
                     nuevoCliente.id_cliente = id_cliente;
+
+                    // Guardar metadatos extendidos (ganancia estimada, periodo de tiempo, logo, tipo y descripción de trabajo)
+                    ClienteMetadataService.SaveMetadata(
+                        id_cliente,
+                        nuevoCliente.ganancia_estimada,
+                        nuevoCliente.periodo_tiempo,
+                        nuevoCliente.tipo_trabajo,
+                        nuevoCliente.descripcion_trabajo,
+                        nuevoCliente.logo_url
+                    );
 
                     // Crear tarea de bienvenida automática
                     db.Execute(
@@ -250,6 +277,8 @@ namespace CRMRSG.Controllers
                     return HttpNotFound();
                 }
 
+                ClienteMetadataService.Enrich(clienteEditar);
+
                 return View(clienteEditar);
             }
         }
@@ -257,7 +286,7 @@ namespace CRMRSG.Controllers
         // POST: Clientes/Editar/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Editar(cliente clienteModificado)
+        public ActionResult Editar(cliente clienteModificado, System.Web.HttpPostedFileBase logoEmpresa)
         {
             if (!TienePermiso("Clientes:Gestionar"))
             {
@@ -267,6 +296,30 @@ namespace CRMRSG.Controllers
 
             if (ModelState.IsValid)
             {
+                // Procesar subida de nuevo logo si se seleccionó uno
+                if (logoEmpresa != null && logoEmpresa.ContentLength > 0)
+                {
+                    try
+                    {
+                        string uploadDir = Server.MapPath("~/Content/images/logos_clientes");
+                        if (!System.IO.Directory.Exists(uploadDir)) System.IO.Directory.CreateDirectory(uploadDir);
+                        string fileName = Guid.NewGuid().ToString("N").Substring(0, 8) + "_" + System.IO.Path.GetFileName(logoEmpresa.FileName);
+                        string fullPath = System.IO.Path.Combine(uploadDir, fileName);
+                        logoEmpresa.SaveAs(fullPath);
+                        clienteModificado.logo_url = "/Content/images/logos_clientes/" + fileName;
+                    }
+                    catch { }
+                }
+                else
+                {
+                    // Mantener logo existente si no se subió uno nuevo
+                    var existingMeta = ClienteMetadataService.GetAllMetadata().FirstOrDefault(m => m.id_cliente == clienteModificado.id_cliente);
+                    if (existingMeta != null && !string.IsNullOrEmpty(existingMeta.logo_url))
+                    {
+                        clienteModificado.logo_url = existingMeta.logo_url;
+                    }
+                }
+
                 using (var db = DbConnectionFactory.GetConnection())
                 {
                     var clienteDb = db.QueryFirstOrDefault<cliente>(
@@ -290,6 +343,16 @@ namespace CRMRSG.Controllers
                                 p_id_usuario = clienteDb.id_usuario
                             },
                             commandType: CommandType.StoredProcedure
+                        );
+
+                        // Guardar metadatos extendidos
+                        ClienteMetadataService.SaveMetadata(
+                            clienteModificado.id_cliente,
+                            clienteModificado.ganancia_estimada,
+                            clienteModificado.periodo_tiempo,
+                            clienteModificado.tipo_trabajo,
+                            clienteModificado.descripcion_trabajo,
+                            clienteModificado.logo_url
                         );
 
                         // Insertar en Bitácora (trazabilidad completa)
@@ -344,11 +407,11 @@ namespace CRMRSG.Controllers
 
                 // Verificar dependencias antes de eliminar (contactos, notas, oportunidades)
                 var tieneContactos = db.ExecuteScalar<int>(
-                    "SELECT COUNT(1) FROM contactos WHERE id_cliente = @IdCliente",
+                    "SELECT COUNT(1) FROM contacto_cliente WHERE id_cliente = @IdCliente",
                     new { IdCliente = id }
                 ) > 0;
                 var tieneNotas = db.ExecuteScalar<int>(
-                    "SELECT COUNT(1) FROM notas WHERE id_cliente = @IdCliente",
+                    "SELECT COUNT(1) FROM nota_cliente WHERE id_cliente = @IdCliente",
                     new { IdCliente = id }
                 ) > 0;
                 var tieneOportunidades = db.ExecuteScalar<int>(
@@ -358,10 +421,9 @@ namespace CRMRSG.Controllers
 
                 if (tieneContactos || tieneNotas || tieneOportunidades)
                 {
-                    // Opcional: eliminar cascada o impedir
                     return Json(new {
                         success = false,
-                        message = "No se puede eliminar el cliente porque tiene datos relacionados (contactos, notas u oportunidades)."
+                        message = "No se puede eliminar el cliente porque tiene registros relacionados (contactos secundarios, notas u oportunidades comerciales)."
                     });
                 }
 

@@ -1,0 +1,71 @@
+@{
+    Layout = null;
+    ViewBag.Title = "Recuperar Contraseña";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="@(Url.Content("~/Content/images/favicon.ico"))">
+    <title>RSG-CRM - Recuperar Contraseña</title>
+    <!-- Bootstrap -->
+    <link rel="stylesheet" href="@(Url.Content("~/Content/bootstrap.css"))">
+    <!-- Vendors Style-->
+    <link rel="stylesheet" href="@(Url.Content("~/Content/css/vendors_css.css"))">
+    <!-- Style-->  
+    <link rel="stylesheet" href="@(Url.Content("~/Content/css/style.css"))">
+    <link rel="stylesheet" href="@(Url.Content("~/Content/css/skin_color.css"))"> 
+</head>
+<body class="hold-transition theme-primary bg-img" style="background-image: url('@(Url.Content("~/Content/images/auth-bg/bg-16.jpg"))')">
+    <div class="container h-p100">
+        <div class="row align-items-center justify-content-md-center h-p100">
+            <div class="col-12">
+                <div class="row justify-content-center g-0">
+                    <div class="col-lg-5 col-md-5 col-12">                        
+                        <div class="bg-white rounded10 shadow-lg">
+                            <div class="content-top-agile p-20 pb-0">
+                                <h2 class="mb-10 fw-600 text-primary">¿Olvidó su Contraseña?</h2>
+                                <p class="mb-0 text-fade">Ingrese su correo para enviarle un enlace seguro de recuperación.</p>
+                            </div>
+                            <div class="p-40">
+                                @if (ViewBag.Error != null)
+                                {
+                                    <div class="alert alert-danger" role="alert">@ViewBag.Error</div>
+                                }
+                                @if (ViewBag.Success != null)
+                                {
+                                    <div class="alert alert-success" role="alert">@ViewBag.Success</div>
+                                }
+                                @using (Html.BeginForm("SolicitarCambioContrasena", "Autenticacion", FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <div class="form-group">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text bg-transparent"><i class="text-fade ti-email"></i></span>
+                                            <input type="email" name="correo" class="form-control ps-15 bg-transparent" placeholder="Correo Electrónico" required />
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-12 text-center">
+                                          <button type="submit" class="btn btn-primary w-p100 mt-10">Enviar Enlace</button>
+                                        </div>
+                                    </div>
+                                }
+                                <div class="text-center">
+                                    <p class="mt-15 mb-0 text-fade">¿Recuerda su contraseña anterior? <a href="@Url.Action("CambiarContrasena", "Autenticacion")" class="text-primary ms-5">Cambiar aquí</a></p>
+                                    <p class="mt-5 mb-0 text-fade"><a href="@Url.Action("Login", "Autenticacion")" class="text-primary">Volver al Inicio de Sesión</a></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>    
+    <!-- Vendor JS -->
+    <script src="@(Url.Content("~/Content/js/vendors.min.js"))"></script>
+    <script src="@(Url.Content("~/Content/assets/icons/feather-icons/feather.min.js"))"></script>
+</body>
+</html>

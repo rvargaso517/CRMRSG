@@ -1,4 +1,4 @@
-﻿@{
+@{
     Layout = null;
     ViewBag.Title = "Restablecer contrase&ntilde;a";
 }
@@ -38,10 +38,9 @@
                                 {
                                     <div class="alert alert-danger" role="alert">@ViewBag.Error</div>
                                 }
-                                @if (ViewBag.Success != null)
-                                {
-                                    <div class="alert alert-success" role="alert">@ViewBag.Success</div>
-                                }
+                                <div class="alert alert-info py-10 px-15 mb-20" style="font-size: 13px;">
+                                    <i class="fa fa-info-circle me-5"></i> <strong>Política de Seguridad:</strong> La contraseña debe contener al menos 8 caracteres, una letra mayúscula, un número y un carácter especial.
+                                </div>
 
                                 @using (Html.BeginForm("Restablecer", "Autenticacion", FormMethod.Post))
                                 {

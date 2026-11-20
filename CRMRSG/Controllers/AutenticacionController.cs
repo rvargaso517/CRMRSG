@@ -28,6 +28,11 @@ namespace CRMRSG.Controllers
             return View();
         }
 
+        // ----- Bloqueo de cuenta después de 3 intentos fallidos -----
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _intentosFallidos =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, int>(
+                System.StringComparer.OrdinalIgnoreCase);
+
         // POST: Autenticacion/Login
         [HttpPost]
         public ActionResult Login(string correo, string password)
@@ -35,6 +40,13 @@ namespace CRMRSG.Controllers
             if (string.IsNullOrWhiteSpace(correo) || string.IsNullOrWhiteSpace(password))
             {
                 ViewBag.Error = "El correo y la contraseña son requeridos.";
+                return View();
+            }
+
+            // 1️⃣ Verificar si la cuenta está bloqueada por intentos previos
+            if (_intentosFallidos.TryGetValue(correo, out int intentos) && intentos >= 3)
+            {
+                ViewBag.Error = "La cuenta está bloqueada por múltiples intentos fallidos. Contacte al administrador.";
                 return View();
             }
 
@@ -68,7 +80,10 @@ namespace CRMRSG.Controllers
 
             if (usuario == null)
             {
-                ViewBag.Error = "El correo electrónico no está registrado.";
+                // No revelar si el correo existe → mensaje genérico (cumple HU-08)
+                ViewBag.Error = "Credenciales incorrectas.";
+                // Contabilizar intento fallido (aunque el usuario no exista)
+                _intentosFallidos.AddOrUpdate(correo, 1, (k, v) => v + 1);
                 return View();
             }
 
@@ -81,8 +96,13 @@ namespace CRMRSG.Controllers
             if (!usuario.password_hash.Equals(hashedPassword, StringComparison.OrdinalIgnoreCase))
             {
                 ViewBag.Error = "Contraseña incorrecta.";
+                // Incrementar contador de intentos fallidos para este correo
+                _intentosFallidos.AddOrUpdate(correo, 1, (k, v) => v + 1);
                 return View();
             }
+
+            // Login exitoso → resetear contador de intentos
+            _intentosFallidos.TryRemove(correo, out _);
 
             using (var conn = DbConnectionFactory.GetConnection())
             {
@@ -92,7 +112,7 @@ namespace CRMRSG.Controllers
                     commandType: CommandType.StoredProcedure
                 );
 
-                // Registrar inicio de sesión (Login / Logear) en la bitácora
+                // Registrar inicio de sesión en la bitácora
                 try
                 {
                     conn.Execute(
@@ -118,6 +138,106 @@ namespace CRMRSG.Controllers
 
             return RedirectToAction("Index", "Dashboard");
         }
+
+        // ----- Cambio de contraseña (verifica clave actual) -----
+        [HttpGet]
+        public ActionResult CambiarContrasena()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult CambiarContrasena(string correo, string contrasenaActual, string nuevaContrasena, string confirmarNueva)
+        {
+            // 1️⃣ Validaciones básicas
+            if (string.IsNullOrWhiteSpace(correo) || string.IsNullOrWhiteSpace(contrasenaActual) ||
+                string.IsNullOrWhiteSpace(nuevaContrasena) || string.IsNullOrWhiteSpace(confirmarNueva))
+            {
+                ViewBag.Error = "Todos los campos son obligatorios.";
+                return View();
+            }
+
+            // 2️⃣ Obtener usuario
+            usuario usuario = null;
+            using (var conn = DbConnectionFactory.GetConnection())
+            {
+                var dict = conn.QueryFirstOrDefault<dynamic>(
+                    "sp_usuarios_obtener_por_correo",
+                    new { p_correo = correo },
+                    commandType: CommandType.StoredProcedure
+                );
+                if (dict != null)
+                {
+                    usuario = new usuario
+                    {
+                        id_usuario = dict.id_usuario,
+                        password_hash = dict.password_hash
+                    };
+                }
+            }
+
+            if (usuario == null)
+            {
+                ViewBag.Error = "Credenciales incorrectas.";
+                return View();
+            }
+
+            // 3️⃣ Verificar contraseña actual
+            if (!usuario.password_hash.Equals(HashPassword(contrasenaActual), StringComparison.OrdinalIgnoreCase))
+            {
+                ViewBag.Error = "La contraseña actual es incorrecta.";
+                return View();
+            }
+
+            // 4️⃣ Validar política de nueva contraseña (misma lógica que registro)
+            if (nuevaContrasena.Length < 8 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(nuevaContrasena, @"[A-Z]") ||
+                !System.Text.RegularExpressions.Regex.IsMatch(nuevaContrasena, @"[0-9]") ||
+                !System.Text.RegularExpressions.Regex.IsMatch(nuevaContrasena, @"[\\W_]") )
+            {
+                ViewBag.Error = "La nueva contraseña debe tener al menos 8 caracteres, una mayúscula, un número y un carácter especial.";
+                return View();
+            }
+
+            if (!nuevaContrasena.Equals(confirmarNueva))
+            {
+                ViewBag.Error = "Las contraseñas nuevas no coinciden.";
+                return View();
+            }
+
+            // 5️⃣ Actualizar en BD
+            using (var conn = DbConnectionFactory.GetConnection())
+            {
+                conn.Execute(
+                    "sp_usuarios_actualizar_contrasena",
+                    new {
+                        p_id_usuario = usuario.id_usuario,
+                        p_password_hash = HashPassword(nuevaContrasena)
+                    },
+                    commandType: CommandType.StoredProcedure);
+
+                // Bitácora de cambio de contraseña
+                string ip = Request.UserHostAddress ?? "127.0.0.1";
+                int uid = Session["UsuarioId"] != null ? (int)Session["UsuarioId"] : usuario.id_usuario;
+                conn.Execute(
+                    "sp_bitacora_insertar",
+                    new {
+                        p_accion = "CambioContrasena",
+                        p_tabla_afectada = "usuarios",
+                        p_id_registro_afectado = usuario.id_usuario,
+                        p_valor_anterior = "HASH_ANTERIOR",
+                        p_valor_nuevo = "HASH_NUEVO",
+                        p_direccion_ip = ip,
+                        p_id_usuario = uid
+                    },
+                    commandType: CommandType.StoredProcedure);
+            }
+
+            TempData["Success"] = "Contraseña cambiada exitosamente.";
+            return RedirectToAction("Login");
+        }
+
 
         // GET: Autenticacion/Registro
         public ActionResult Registro()
@@ -219,16 +339,16 @@ namespace CRMRSG.Controllers
             }
         }
 
-        // GET: Autenticacion/CambiarContrasena
-        public ActionResult CambiarContrasena()
+        // GET: Autenticacion/SolicitarCambioContrasena
+        public ActionResult SolicitarCambioContrasena()
         {
             return View();
         }
 
-        // POST: Autenticacion/CambiarContrasena
+        // POST: Autenticacion/SolicitarCambioContrasena
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult CambiarContrasena(string correo)
+        public ActionResult SolicitarCambioContrasena(string correo)
         {
             if (string.IsNullOrWhiteSpace(correo))
             {

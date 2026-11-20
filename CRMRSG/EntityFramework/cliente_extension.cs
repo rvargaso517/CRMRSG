@@ -5,6 +5,12 @@ namespace CRMRSG.EntityFramework
 {
     public partial class cliente
     {
+        public decimal? ganancia_estimada { get; set; }
+        public string periodo_tiempo { get; set; }
+        public string tipo_trabajo { get; set; }
+        public string descripcion_trabajo { get; set; }
+        public string logo_url { get; set; }
+
         private int? _leadScore;
         public int LeadScore
         {

@@ -41,7 +41,7 @@ namespace CRMRSG.Controllers
         // POST: Perfil/Actualizar
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Actualizar(usuario datosActualizados, string nuevaPassword)
+        public ActionResult Actualizar(usuario datosActualizados, string contrasenaActual, string nuevaPassword)
         {
             if (Session["UsuarioId"] == null)
             {
@@ -63,6 +63,57 @@ namespace CRMRSG.Controllers
 
                     if (usuarioDb != null)
                     {
+                        // Validar y actualizar contraseña si se proporcionó una nueva
+                        if (!string.IsNullOrWhiteSpace(nuevaPassword))
+                        {
+                            if (string.IsNullOrWhiteSpace(contrasenaActual))
+                            {
+                                TempData["MensajeError"] = "Debe ingresar su contraseña actual para poder cambiarla.";
+                                return RedirectToAction("Index");
+                            }
+
+                            string hashActual = HashPassword(contrasenaActual);
+                            if (!string.Equals(usuarioDb.password_hash, hashActual, StringComparison.OrdinalIgnoreCase))
+                            {
+                                TempData["MensajeError"] = "La contraseña actual ingresada es incorrecta.";
+                                return RedirectToAction("Index");
+                            }
+
+                            if (nuevaPassword.Length < 8 ||
+                                !System.Text.RegularExpressions.Regex.IsMatch(nuevaPassword, @"[A-Z]") ||
+                                !System.Text.RegularExpressions.Regex.IsMatch(nuevaPassword, @"[0-9]") ||
+                                !System.Text.RegularExpressions.Regex.IsMatch(nuevaPassword, @"[\W_]"))
+                            {
+                                TempData["MensajeError"] = "La nueva contraseña debe tener al menos 8 caracteres, al menos una mayúscula, un número y un carácter especial.";
+                                return RedirectToAction("Index");
+                            }
+                            
+                            db.Execute(
+                                "sp_usuarios_actualizar_contrasena",
+                                new {
+                                    p_id_usuario = datosActualizados.id_usuario,
+                                    p_password_hash = HashPassword(nuevaPassword)
+                                },
+                                commandType: CommandType.StoredProcedure
+                            );
+
+                            // Registrar en Bitácora
+                            string ip = Request.UserHostAddress ?? "127.0.0.1";
+                            db.Execute(
+                                "sp_bitacora_insertar",
+                                new {
+                                    p_accion = "CambioContrasena",
+                                    p_tabla_afectada = "usuarios",
+                                    p_id_registro_afectado = datosActualizados.id_usuario,
+                                    p_valor_anterior = "Contraseña anterior verificada",
+                                    p_valor_nuevo = "Contraseña actualizada exitosamente",
+                                    p_direccion_ip = ip,
+                                    p_id_usuario = usuarioId
+                                },
+                                commandType: CommandType.StoredProcedure
+                            );
+                        }
+
                         // Actualizar campos personales
                         var affected = db.Execute(
                             "sp_usuarios_actualizar",
@@ -81,25 +132,6 @@ namespace CRMRSG.Controllers
                         if (affected == 0)
                         {
                             throw new Exception("No se actualizó ningún registro. Verifique que el ID de usuario exista en la base de datos.");
-                        }
-
-                        // Actualizar contraseña si se proporcionó una nueva
-                        if (!string.IsNullOrWhiteSpace(nuevaPassword))
-                        {
-                            if (nuevaPassword.Length < 8)
-                            {
-                                TempData["MensajeError"] = "La nueva contraseña debe tener al menos 8 caracteres.";
-                                return RedirectToAction("Index");
-                            }
-                            
-                            db.Execute(
-                                "sp_usuarios_actualizar_contrasena",
-                                new {
-                                    p_id_usuario = datosActualizados.id_usuario,
-                                    p_password_hash = HashPassword(nuevaPassword)
-                                },
-                                commandType: CommandType.StoredProcedure
-                            );
                         }
 
                         // Actualizar variables de sesión relacionadas con la información del usuario

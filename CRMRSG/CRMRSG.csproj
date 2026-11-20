@@ -245,6 +245,7 @@
     <Compile Include="Models\EstadoEventoViewModel.cs" />
     <Compile Include="Models\DbConnectionFactory.cs" />
     <Compile Include="Models\NotaClienteDTO.cs" />
+    <Compile Include="Models\ClienteMetadataService.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Startup.cs" />
     <Compile Include="Controllers\ImportacionClientesController.cs" />
@@ -2195,6 +2196,7 @@
     <Content Include="Views\Autenticacion\Restablecer.cshtml" />
     <Content Include="Views\Emails\RecoverPasswordTemplate.cshtml" />
     <Content Include="Views\Autenticacion\CambiarContrasena.cshtml" />
+    <Content Include="Views\Autenticacion\SolicitarCambioContrasena.cshtml" />
     <Content Include="Views\Clientes\Editar.cshtml" />
     <Content Include="Views\Actividades\Crear.cshtml" />
     <Content Include="Views\Actividades\Index.cshtml" />

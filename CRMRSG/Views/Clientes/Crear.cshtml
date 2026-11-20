@@ -28,7 +28,7 @@
                 <h3 class="box-title">Informaci&oacute;n del Cliente</h3>
             </div>
 
-            @using (Html.BeginForm("Crear", "Clientes", FormMethod.Post, new { @class = "form" }))
+            @using (Html.BeginForm("Crear", "Clientes", FormMethod.Post, new { @class = "form", enctype = "multipart/form-data" }))
             {
                 @Html.AntiForgeryToken()
 
@@ -68,7 +68,7 @@
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="form-label">Tipo de Trabajo (Eventos/Tareas)</label>
-                                <input type="text" class="form-control" placeholder="Ej: Implementaci&oacute;n de ERP">
+                                <input type="text" name="tipo_trabajo" class="form-control" placeholder="Ej: Implementaci&oacute;n de ERP" value="@(Model != null ? Model.tipo_trabajo : "")">
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -76,36 +76,36 @@
                                 <label class="form-label">Ganancia Estimada</label>
                                 <div class="input-group">
                                     <span class="input-group-text">$</span>
-                                    <input type="number" class="form-control" placeholder="0.00">
+                                    <input type="number" step="0.01" name="ganancia_estimada" class="form-control" placeholder="0.00" value="@(Model != null && Model.ganancia_estimada.HasValue ? Model.ganancia_estimada.Value.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) : "")">
                                 </div>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="form-label">Periodo de Tiempo</label>
-                                <input type="text" class="form-control" placeholder="Ej: 3 meses">
+                                <input type="text" name="periodo_tiempo" class="form-control" placeholder="Ej: 3 meses" value="@(Model != null ? Model.periodo_tiempo : "")">
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="form-label">Descripci&oacute;n</label>
-                                <textarea class="form-control" rows="2" placeholder="Detalles del trabajo..."></textarea>
+                                <textarea name="descripcion_trabajo" class="form-control" rows="2" placeholder="Detalles del trabajo...">@(Model != null ? Model.descripcion_trabajo : "")</textarea>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="form-label">Logo de la Empresa</label>
-                                <input type="file" class="form-control">
+                                <input type="file" name="logoEmpresa" accept="image/*" class="form-control">
                             </div>
                         </div>
                     </div>
 
                     <h4 class="box-title text-info mb-0 mt-20"><i class="ti-user me-15"></i> Contacto Principal</h4>
                     <hr class="my-15">
-                    <div class="alert alert-warning d-flex align-items-center gap-3 mt-15 p-4 rounded" role="alert" style="border-left: 6px solid #ffa800; font-size: 14px; background-color: #fff3cd; color: #664d03;">
-                        <i class="ti-info-alt me-10 text-warning" style="font-size: 1.8rem; flex-shrink: 0;"></i>
+                    <div class="alert d-flex align-items-center gap-3 mt-15 p-4 rounded" role="alert" style="border-left: 6px solid #577CDC; font-size: 14px; background-color: rgba(87, 124, 220, 0.12); border: 1px solid rgba(87, 124, 220, 0.25); color: inherit;">
+                        <i class="ti-info-alt me-10" style="font-size: 1.8rem; flex-shrink: 0; color: #577CDC;"></i>
                         <div>
-                            <strong>Información Importante:</strong> Para agregar <strong>contactos secundarios</strong> adicionales (varios contactos de la misma empresa), guarda este cliente y luego ve a su ficha de detalle haciendo clic sobre su nombre en la lista general de clientes.
+                            <strong style="color: #577CDC;">Información Importante:</strong> Para agregar <strong>contactos secundarios</strong> adicionales (varios contactos de la misma empresa), guarda este cliente y luego ve a su ficha de detalle haciendo clic sobre su nombre en la lista general de clientes o desde el menú Clientes &gt; Contactos Secundarios.
                         </div>
                     </div>
                     <div id="contactos-container">

@@ -202,7 +202,24 @@ h1, h2, h3, h4, h5, h6, .page-title {
     background-color: #ffffff !important;
 }
 
-/* Ensure sidebar stays on top of header and content wrapper */
+/* Asegurar que el logo en modo claro tenga fondo transparente o limpio sin bordes negros */
+body.light-skin .logo-box img,
+body.light-skin #sidebar-logo-img {
+    filter: none !important;
+    mix-blend-mode: normal !important;
+    background-color: transparent !important;
+    border: none !important;
+    outline: none !important;
+}
+
+/* En modo oscuro el logo se invierte para contrastar con el fondo oscuro */
+body.dark-skin .logo-box img,
+body.dark-skin #sidebar-logo-img {
+    filter: invert(1) !important;
+    mix-blend-mode: screen !important;
+    border: none !important;
+    outline: none !important;
+}
 .main-sidebar {
     z-index: 1040 !important;
 }

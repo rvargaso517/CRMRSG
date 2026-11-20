@@ -306,6 +306,60 @@ namespace CRMRSG.Controllers
                 ViewBag.GananciasLabels = gananciasClientes.Select(x => x.Cliente).ToArray();
                 ViewBag.GananciasData = gananciasClientes.Select(x => x.Total).ToArray();
 
+                // Gráfico de Ganancia Estimada por Periodo de Clientes (HU nueva solicitud)
+                // Para Administrador: deben salir TODOS los clientes y ganancias a lo largo del tiempo
+                string queryClientes = isAdmin
+                    ? "SELECT * FROM clientes ORDER BY fecha_registro ASC, id_cliente ASC"
+                    : "SELECT * FROM clientes WHERE id_usuario = @UsuarioId ORDER BY fecha_registro ASC, id_cliente ASC";
+
+                var clientesParaEstimados = db.Query<cliente>(queryClientes, new { UsuarioId = usuarioId }).ToList();
+                ClienteMetadataService.EnrichList(clientesParaEstimados);
+
+                // Obtener respaldo de oportunidades por cliente (para aquellos que no tengan ganancia estimada manual aún)
+                var oppsPorCliente = db.Query<dynamic>(
+                    "SELECT id_cliente, SUM(COALESCE(valor_estimado, 0)) AS total_opps FROM oportunidades WHERE id_cliente IS NOT NULL GROUP BY id_cliente"
+                ).ToDictionary(x => (int)x.id_cliente, x => (decimal)x.total_opps);
+
+                var listaFinalEstimados = new List<dynamic>();
+                foreach (var c in clientesParaEstimados)
+                {
+                    decimal monto = 0m;
+                    if (c.ganancia_estimada.HasValue && c.ganancia_estimada.Value > 0)
+                    {
+                        monto = c.ganancia_estimada.Value;
+                    }
+                    else if (oppsPorCliente.ContainsKey(c.id_cliente) && oppsPorCliente[c.id_cliente] > 0)
+                    {
+                        monto = oppsPorCliente[c.id_cliente];
+                    }
+
+                    string periodo = !string.IsNullOrWhiteSpace(c.periodo_tiempo)
+                        ? c.periodo_tiempo
+                        : (c.fecha_registro.HasValue ? c.fecha_registro.Value.ToString("dd/MM/yyyy") : "Histórico");
+
+                    string nombreDisplay = !string.IsNullOrWhiteSpace(c.empresa) ? c.empresa : c.nombre;
+
+                    listaFinalEstimados.Add(new {
+                        Cliente = nombreDisplay,
+                        Monto = monto,
+                        Periodo = periodo,
+                        Fecha = c.fecha_registro ?? DateTime.MinValue
+                    });
+                }
+
+                // Si no hay ningún cliente en la base de datos, colocar muestra representativa
+                if (listaFinalEstimados.Count == 0)
+                {
+                    listaFinalEstimados.Add(new { Cliente = "Tech Innovations", Monto = 45000m, Periodo = "6 meses", Fecha = DateTime.Today.AddMonths(-5) });
+                    listaFinalEstimados.Add(new { Cliente = "Soluciones Globales", Monto = 30000m, Periodo = "3 meses", Fecha = DateTime.Today.AddMonths(-3) });
+                    listaFinalEstimados.Add(new { Cliente = "Initech S.A.", Monto = 18000m, Periodo = "2 meses", Fecha = DateTime.Today.AddMonths(-1) });
+                }
+
+                ViewBag.GananciaEstimadaLabels = listaFinalEstimados.Select(x => (string)x.Cliente).ToArray();
+                ViewBag.GananciaEstimadaValues = listaFinalEstimados.Select(x => (decimal)x.Monto).ToArray();
+                ViewBag.GananciaEstimadaPeriodos = listaFinalEstimados.Select(x => (string)x.Periodo).ToArray();
+                ViewBag.TotalGananciaEstimada = listaFinalEstimados.Sum(x => (decimal)x.Monto);
+
                 // HU-031 - Recomendaciones Inteligentes para Seguimiento
                 var recomendaciones = new List<RecomendacionSeguimiento>();
                 var clientesRec = db.Query<cliente>("sp_clientes_listar", commandType: CommandType.StoredProcedure).ToList();

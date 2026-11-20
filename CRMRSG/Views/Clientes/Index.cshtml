@@ -24,6 +24,7 @@
     <div class="col-12">
         <div class="box" id="clientes-box">
             <div class="box-header with-border d-flex justify-content-between align-items-center flex-wrap gap-3">
+                @Html.AntiForgeryToken()
                 <h3 class="box-title">Listado de Clientes Inteligente</h3>
                 
                 <!-- Filtros rápidos por clasificación -->
@@ -392,7 +393,10 @@
                 $.ajax({
                     url: urlEliminar,
                     type: 'POST',
-                    data: { id: id },
+                    data: {
+                        id: id,
+                        __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                    },
                     success: function (response) {
                         if (response.success) {
                             Swal.fire({

@@ -30,7 +30,7 @@
                 <h3 class="box-title">Modificar Informaci&oacute;n del Cliente</h3>
             </div>
 
-            @using (Html.BeginForm("Editar", "Clientes", FormMethod.Post, new { @class = "form" }))
+            @using (Html.BeginForm("Editar", "Clientes", FormMethod.Post, new { @class = "form", enctype = "multipart/form-data" }))
             {
                 @Html.AntiForgeryToken()
 
@@ -59,13 +59,13 @@
                         </div>
                     </div>
 
-                    <h4 class="box-title text-info mb-0 mt-20"><i class="ti-briefcase me-15"></i> Detalles del Trabajo (Visual)</h4>
+                    <h4 class="box-title text-info mb-0 mt-20"><i class="ti-briefcase me-15"></i> Detalles del Trabajo</h4>
                     <hr class="my-15">
                     <div class="row">
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="form-label">Tipo de Trabajo (Eventos/Tareas)</label>
-                                <input type="text" class="form-control" placeholder="Ej: Implementaci&oacute;n de ERP">
+                                <input type="text" name="tipo_trabajo" class="form-control" placeholder="Ej: Implementaci&oacute;n de ERP" value="@(Model != null ? Model.tipo_trabajo : "")">
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -73,35 +73,44 @@
                                 <label class="form-label">Ganancia Estimada</label>
                                 <div class="input-group">
                                     <span class="input-group-text">$</span>
-                                    <input type="number" class="form-control" placeholder="0.00">
+                                    <input type="number" step="0.01" name="ganancia_estimada" class="form-control" placeholder="0.00" value="@(Model != null && Model.ganancia_estimada.HasValue ? Model.ganancia_estimada.Value.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) : "")">
                                 </div>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="form-label">Periodo de Tiempo</label>
-                                <input type="text" class="form-control" placeholder="Ej: 3 meses">
+                                <input type="text" name="periodo_tiempo" class="form-control" placeholder="Ej: 3 meses" value="@(Model != null ? Model.periodo_tiempo : "")">
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="form-label">Descripci&oacute;n</label>
-                                <textarea class="form-control" rows="2" placeholder="Detalles del trabajo..."></textarea>
+                                <textarea name="descripcion_trabajo" class="form-control" rows="2" placeholder="Detalles del trabajo...">@(Model != null ? Model.descripcion_trabajo : "")</textarea>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="form-label">Logo de la Empresa</label>
-                                <input type="file" class="form-control">
+                                <input type="file" name="logoEmpresa" accept="image/*" class="form-control">
+                                @if (Model != null && !string.IsNullOrEmpty(Model.logo_url))
+                                {
+                                    <div class="mt-2 d-flex align-items-center gap-2">
+                                        <img src="@Url.Content(Model.logo_url)" alt="Logo actual" style="max-height: 40px; max-width: 80px; object-fit: contain; border: 1px solid #ccc; padding: 2px; border-radius: 4px;" />
+                                        <small class="text-muted">Logo actual cargado</small>
+                                    </div>
+                                }
                             </div>
                         </div>
                     </div>
 
                     <h4 class="box-title text-info mb-0 mt-20"><i class="ti-user me-15"></i> Contacto Principal</h4>
                     <hr class="my-15">
-                    <div class="alert alert-warning d-flex align-items-center gap-2 mt-10 py-2" role="alert" style="border-left: 5px solid #ffa800;">
-                        <i class="ti-info-alt me-5 text-warning" style="font-size: 1.2rem;"></i>
-                        <small class="text-dark">Para gestionar <strong>contactos secundarios</strong> adicionales, accede a la <a href="@Url.Action("Detalle", "Clientes", new { id = Model.id_cliente })" class="fw-bold text-dark text-decoration-underline">ficha de detalle del cliente</a>.</small>
+                    <div class="alert d-flex align-items-center gap-3 mt-15 p-4 rounded" role="alert" style="border-left: 6px solid #577CDC; font-size: 14px; background-color: rgba(87, 124, 220, 0.12); border: 1px solid rgba(87, 124, 220, 0.25); color: inherit;">
+                        <i class="ti-info-alt me-10" style="font-size: 1.8rem; flex-shrink: 0; color: #577CDC;"></i>
+                        <div>
+                            <strong style="color: #577CDC;">Información Importante:</strong> Para gestionar <strong>contactos secundarios</strong> adicionales, accede a la <a href="@Url.Action("Detalle", "Clientes", new { id = Model.id_cliente })" class="fw-bold text-decoration-underline" style="color: #577CDC;">ficha de detalle del cliente</a> o al menú <a href="@Url.Action("Index", "Contactos")" class="fw-bold text-decoration-underline" style="color: #577CDC;">Contactos Secundarios</a>.
+                        </div>
                     </div>
                     <div id="contactos-container">
                         <div class="row mb-10">

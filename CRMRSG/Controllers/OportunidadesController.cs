@@ -118,6 +118,12 @@ namespace CRMRSG.Controllers
                 return RedirectToAction("Index");
             }
 
+            // Validar que el valor estimado sea un número estrictamente positivo (> 0)
+            if (!op.valor_estimado.HasValue || op.valor_estimado.Value <= 0)
+            {
+                ModelState.AddModelError("valor_estimado", "El valor estimado debe ser un número positivo mayor que cero.");
+            }
+
             if (ModelState.IsValid)
             {
                 op.id_usuario = (int)Session["UsuarioId"];
@@ -255,6 +261,11 @@ namespace CRMRSG.Controllers
                     return RedirectToAction("Index");
                 }
 
+                // Validar que el valor estimado sea un número estrictamente positivo (> 0)
+                if (!op.valor_estimado.HasValue || op.valor_estimado.Value <= 0)
+                {
+                    ModelState.AddModelError("valor_estimado", "El valor estimado debe ser un número positivo mayor que cero.");
+                }
                 if (ModelState.IsValid)
                 {
                     bool esNuevaPropuesta = (op.etapa == "Propuesta" && opDb.etapa != "Propuesta");
@@ -320,6 +331,7 @@ namespace CRMRSG.Controllers
                         commandType: CommandType.StoredProcedure
                     );
 
+                    TempData["Success"] = "Oportunidad actualizada exitosamente.";
                     return RedirectToAction("Index");
                 }
 

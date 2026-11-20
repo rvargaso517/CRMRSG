@@ -28,9 +28,23 @@
         <div class="box">
             <div class="box-body box-profile">
                 <div class="row">
-                    <div class="col-12">
+                    <div class="col-12 text-center">
+                        @if (!string.IsNullOrEmpty(Model.logo_url))
+                        {
+                            <div class="mb-15 text-center">
+                                <img src="@Url.Content(Model.logo_url)" alt="Logo @Model.empresa" class="rounded shadow-sm" style="max-height: 85px; max-width: 170px; object-fit: contain; background: #ffffff; padding: 6px; border: 1px solid #e2e8f0;" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="mb-15 text-center">
+                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-light" style="width: 70px; height: 70px;">
+                                    <i class="ti-briefcase text-primary" style="font-size: 32px;"></i>
+                                </div>
+                            </div>
+                        }
                         <div>
-                            <p class="text-muted text-center">Empresa</p>
+                            <p class="text-muted text-center mb-1">Empresa</p>
                             <h3 class="profile-username text-center my-5 fw-bold">@Model.empresa</h3>
                             <p class="text-muted text-center">
                                 @if (Model.estado == "Activo" || Model.estado == "1")
@@ -68,6 +82,32 @@
                                 <strong><i class="ti-location-pin me-5"></i> Direcci&oacute;n:</strong>
                                 <span class="ms-auto text-dark text-end">@Model.direccion</span>
                             </div>
+                            <div class="media text-muted">
+                                <strong><i class="ti-money me-5 text-success"></i> Ganancia Estimada:</strong>
+                                <span class="ms-auto fw-bold text-success">
+                                    @(Model.ganancia_estimada.HasValue ? "$" + Model.ganancia_estimada.Value.ToString("N2") : "No especificada")
+                                </span>
+                            </div>
+                            <div class="media text-muted">
+                                <strong><i class="ti-timer me-5 text-warning"></i> Periodo de Tiempo:</strong>
+                                <span class="ms-auto text-dark">
+                                    @(!string.IsNullOrEmpty(Model.periodo_tiempo) ? Model.periodo_tiempo : "No especificado")
+                                </span>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.tipo_trabajo))
+                            {
+                                <div class="media text-muted">
+                                    <strong><i class="ti-briefcase me-5 text-info"></i> Tipo de Trabajo:</strong>
+                                    <span class="ms-auto text-dark">@Model.tipo_trabajo</span>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.descripcion_trabajo))
+                            {
+                                <div class="media text-muted">
+                                    <strong><i class="ti-align-left me-5 text-secondary"></i> Descripci&oacute;n:</strong>
+                                    <span class="ms-auto text-dark text-end" style="max-width: 60%;">@Model.descripcion_trabajo</span>
+                                </div>
+                            }
                         </div>
                     </div>
                 </div>
