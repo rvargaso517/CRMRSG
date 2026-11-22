@@ -10,13 +10,33 @@ namespace CRMRSG.Desktop
 {
     public class MainForm : Form
     {
-        private const string TargetUrl = "https://crm-rsg-proyecto-fbarcnc7ckgehkc9.eastus-01.azurewebsites.net/";
+        private const string DefaultTargetUrl = "https://crm-rsg-proyecto-fbarcnc7ckgehkc9.eastus-01.azurewebsites.net/";
         private WebView2 _webView;
         private Panel _splashPanel;
         private Label _lblSplashTitle;
         private Label _lblSplashStatus;
         private Button _btnRetry;
         private ProgressBar _progressBar;
+        private bool _isInitialLoadDone = false;
+
+        private string GetTargetUrl()
+        {
+            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.json");
+            if (File.Exists(configPath))
+            {
+                try
+                {
+                    string content = File.ReadAllText(configPath);
+                    var match = System.Text.RegularExpressions.Regex.Match(content, @"""(?:ServidorUrl|Url)""\s*:\s*""([^""]+)""");
+                    if (match.Success && !string.IsNullOrWhiteSpace(match.Groups[1].Value))
+                    {
+                        return match.Groups[1].Value.Trim();
+                    }
+                }
+                catch { }
+            }
+            return DefaultTargetUrl;
+        }
 
         public MainForm()
         {
@@ -90,9 +110,10 @@ namespace CRMRSG.Desktop
                 _progressBar.Visible = true;
                 _lblSplashStatus.Text = "Reconectando con el servidor...";
                 _lblSplashStatus.ForeColor = Color.FromArgb(160, 174, 192);
+                string url = GetTargetUrl();
                 if (_webView != null && _webView.CoreWebView2 != null)
                 {
-                    _webView.CoreWebView2.Navigate(TargetUrl);
+                    _webView.CoreWebView2.Navigate(url);
                 }
                 else
                 {
@@ -165,12 +186,18 @@ namespace CRMRSG.Desktop
                     }
                 };
 
+                // Manejo de eventos de descarga: no interrumpir la navegación
+                _webView.CoreWebView2.DownloadStarting += (s, e) => {
+                    // Permitir que WebView2 gestione la descarga limpiamente
+                };
+
                 _webView.CoreWebView2.NavigationCompleted += CoreWebView2_NavigationCompleted;
 
                 _lblSplashStatus.Text = "Cargando datos en la nube...";
                 CenterSplashControls();
 
-                _webView.CoreWebView2.Navigate(TargetUrl);
+                string startUrl = GetTargetUrl();
+                _webView.CoreWebView2.Navigate(startUrl);
             }
             catch (Exception ex)
             {
@@ -182,12 +209,27 @@ namespace CRMRSG.Desktop
         {
             if (e.IsSuccess)
             {
+                _isInitialLoadDone = true;
                 _splashPanel.Visible = false;
                 _webView.Visible = true;
                 _webView.Focus();
             }
             else
             {
+                // 1. Si la navegación se canceló por descarga de archivo (como reporte de Excel)
+                // o cancelación de sub-navegación/redirección, NO es un error de conexión.
+                if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled)
+                {
+                    return;
+                }
+
+                // 2. Si la app ya había cargado exitosamente (el usuario ya está adentro del sistema navegando),
+                // NUNCA debemos ocultar el WebView ni bloquear al usuario con la pantalla de error.
+                if (_isInitialLoadDone)
+                {
+                    return;
+                }
+
                 ShowConnectionError("No se pudo conectar al servidor. Verifique su conexión a Internet.");
             }
         }
