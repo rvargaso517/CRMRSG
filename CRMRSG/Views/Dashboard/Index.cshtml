@@ -391,6 +391,9 @@
                 <div class="d-flex align-items-center gap-3">
                     <span class="badge badge-primary-light fs-12">Proyección de Cartera</span>
                     <h5 class="text-success fw-bold mb-0">Total Estimado: $@(ViewBag.TotalGananciaEstimada != null ? ((decimal)ViewBag.TotalGananciaEstimada).ToString("N2") : "0.00")</h5>
+                    <a href="@Url.Action("ExportarGananciasEstimadasExcel", "Dashboard", new { filtro = ViewBag.FiltroActivo })" class="btn btn-sm btn-success d-flex align-items-center" style="background-color: #10c469; border-color: #10c469; color: white; font-weight: 500;" title="Descargar reporte con formato en Excel">
+                        <i class="fa fa-file-excel-o me-2"></i> Exportar Reporte
+                    </a>
                 </div>
             </div>
             <div class="box-body">
@@ -657,7 +660,32 @@ if ($('#ganancia-periodo-chart').length > 0) {
         chart: {
             type: 'bar',
             height: 350,
-            toolbar: { show: true },
+            toolbar: {
+                show: true,
+                tools: {
+                    download: true,
+                    selection: true,
+                    zoom: true,
+                    zoomin: true,
+                    zoomout: true,
+                    pan: true,
+                    reset: true
+                },
+                export: {
+                    csv: {
+                        filename: 'Ganancias_Estimadas_' + ('@ViewBag.FiltroActivo' || 'general'),
+                        columnDelimiter: ';',
+                        headerCategory: 'Cliente / Empresa',
+                        headerValue: 'Ganancia Estimada ($)'
+                    },
+                    svg: {
+                        filename: 'Grafico_Ganancias_Estimadas'
+                    },
+                    png: {
+                        filename: 'Grafico_Ganancias_Estimadas'
+                    }
+                }
+            },
             background: 'transparent',
             redrawOnWindowResize: true
         },
@@ -676,7 +704,7 @@ if ($('#ganancia-periodo-chart').length > 0) {
         dataLabels: {
             enabled: true,
             formatter: function (val, opt) {
-                if (val <= 0) return "$0";
+                if (!val || val <= 0) return "";
                 var idx = opt ? opt.dataPointIndex : -1;
                 var per = (periodosEstimados && idx >= 0 && periodosEstimados[idx]) ? " (" + periodosEstimados[idx] + ")" : "";
                 return "$" + Math.floor(val).toLocaleString() + per;

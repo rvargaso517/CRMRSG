@@ -307,17 +307,21 @@ namespace CRMRSG.Controllers
                 ViewBag.GananciasData = gananciasClientes.Select(x => x.Total).ToArray();
 
                 // Gráfico de Ganancia Estimada por Periodo de Clientes (HU nueva solicitud)
-                // Para Administrador: deben salir TODOS los clientes y ganancias a lo largo del tiempo
-                string queryClientes = isAdmin
-                    ? "SELECT * FROM clientes ORDER BY fecha_registro ASC, id_cliente ASC"
-                    : "SELECT * FROM clientes WHERE id_usuario = @UsuarioId ORDER BY fecha_registro ASC, id_cliente ASC";
+                // Se aplican los filtros de fecha globales y de usuario
+                string queryClientes = $@"SELECT * FROM clientes 
+                                         WHERE 1=1 {userClause} {dateClauseClientes} 
+                                         ORDER BY fecha_registro ASC, id_cliente ASC";
 
-                var clientesParaEstimados = db.Query<cliente>(queryClientes, new { UsuarioId = usuarioId }).ToList();
+                var clientesParaEstimados = db.Query<cliente>(queryClientes, paramsObj).ToList();
                 ClienteMetadataService.EnrichList(clientesParaEstimados);
 
-                // Obtener respaldo de oportunidades por cliente (para aquellos que no tengan ganancia estimada manual aún)
+                // Obtener respaldo de oportunidades por cliente aplicando filtros de usuario y fecha
                 var oppsPorCliente = db.Query<dynamic>(
-                    "SELECT id_cliente, SUM(COALESCE(valor_estimado, 0)) AS total_opps FROM oportunidades WHERE id_cliente IS NOT NULL GROUP BY id_cliente"
+                    $@"SELECT id_cliente, SUM(COALESCE(valor_estimado, 0)) AS total_opps 
+                       FROM oportunidades 
+                       WHERE id_cliente IS NOT NULL {userClause.Replace("id_usuario", "oportunidades.id_usuario")} {dateClauseOps} 
+                       GROUP BY id_cliente",
+                    paramsObj
                 ).ToDictionary(x => (int)x.id_cliente, x => (decimal)x.total_opps);
 
                 var listaFinalEstimados = new List<dynamic>();
@@ -347,12 +351,16 @@ namespace CRMRSG.Controllers
                     });
                 }
 
-                // Si no hay ningún cliente en la base de datos, colocar muestra representativa
-                if (listaFinalEstimados.Count == 0)
+                // Solo mostrar muestra si la base de datos completa no tiene ningún cliente registrado
+                if (listaFinalEstimados.Count == 0 && filtro == "todos")
                 {
-                    listaFinalEstimados.Add(new { Cliente = "Tech Innovations", Monto = 45000m, Periodo = "6 meses", Fecha = DateTime.Today.AddMonths(-5) });
-                    listaFinalEstimados.Add(new { Cliente = "Soluciones Globales", Monto = 30000m, Periodo = "3 meses", Fecha = DateTime.Today.AddMonths(-3) });
-                    listaFinalEstimados.Add(new { Cliente = "Initech S.A.", Monto = 18000m, Periodo = "2 meses", Fecha = DateTime.Today.AddMonths(-1) });
+                    int totalEnBd = db.QuerySingle<int>("SELECT COUNT(*) FROM clientes");
+                    if (totalEnBd == 0)
+                    {
+                        listaFinalEstimados.Add(new { Cliente = "Tech Innovations", Monto = 45000m, Periodo = "6 meses", Fecha = DateTime.Today.AddMonths(-5) });
+                        listaFinalEstimados.Add(new { Cliente = "Soluciones Globales", Monto = 30000m, Periodo = "3 meses", Fecha = DateTime.Today.AddMonths(-3) });
+                        listaFinalEstimados.Add(new { Cliente = "Initech S.A.", Monto = 18000m, Periodo = "2 meses", Fecha = DateTime.Today.AddMonths(-1) });
+                    }
                 }
 
                 ViewBag.GananciaEstimadaLabels = listaFinalEstimados.Select(x => (string)x.Cliente).ToArray();
@@ -791,6 +799,155 @@ namespace CRMRSG.Controllers
                     client.EnableSsl = enableSsl;
                     client.Send(message);
                 }
+            }
+        }
+
+        // GET: Dashboard/ExportarGananciasEstimadasExcel
+        public void ExportarGananciasEstimadasExcel(string filtro)
+        {
+            if (Session["UsuarioId"] == null)
+            {
+                Response.Clear();
+                Response.Write("No autorizado");
+                Response.End();
+                return;
+            }
+
+            int usuarioId = (int)Session["UsuarioId"];
+            int rolId = Session["RolId"] != null ? (int)Session["RolId"] : 2;
+            bool isAdmin = rolId == 1;
+
+            if (string.IsNullOrEmpty(filtro)) filtro = "todos";
+
+            DateTime desde = DateTime.MinValue;
+            string nombreFiltro = "Todos los tiempos";
+            if (filtro == "dia") { desde = DateTime.Today; nombreFiltro = "Hoy (" + DateTime.Today.ToString("dd/MM/yyyy") + ")"; }
+            else if (filtro == "semana") { desde = DateTime.Today.AddDays(-7); nombreFiltro = "Última Semana (desde " + desde.ToString("dd/MM/yyyy") + ")"; }
+            else if (filtro == "mes") { desde = DateTime.Today.AddMonths(-1); nombreFiltro = "Último Mes (desde " + desde.ToString("dd/MM/yyyy") + ")"; }
+            else if (filtro == "anio") { desde = DateTime.Today.AddYears(-1); nombreFiltro = "Último Año (desde " + desde.ToString("dd/MM/yyyy") + ")"; }
+
+            using (var db = DbConnectionFactory.GetConnection())
+            {
+                string dateClauseClientes = "";
+                string dateClauseOps = "";
+                var paramsObj = new DynamicParameters();
+                paramsObj.Add("@UsuarioId", usuarioId);
+
+                if (filtro != "todos")
+                {
+                    dateClauseClientes = " AND fecha_registro >= @Desde";
+                    dateClauseOps = " AND fecha_creacion >= @Desde";
+                    paramsObj.Add("@Desde", desde);
+                }
+
+                string userClause = !isAdmin ? " AND id_usuario = @UsuarioId" : "";
+
+                string queryClientes = $@"SELECT * FROM clientes 
+                                         WHERE 1=1 {userClause} {dateClauseClientes} 
+                                         ORDER BY fecha_registro ASC, id_cliente ASC";
+
+                var listaClientes = db.Query<cliente>(queryClientes, paramsObj).ToList();
+                ClienteMetadataService.EnrichList(listaClientes);
+
+                var oppsPorCliente = db.Query<dynamic>(
+                    $@"SELECT id_cliente, SUM(COALESCE(valor_estimado, 0)) AS total_opps 
+                       FROM oportunidades 
+                       WHERE id_cliente IS NOT NULL {userClause.Replace("id_usuario", "oportunidades.id_usuario")} {dateClauseOps} 
+                       GROUP BY id_cliente",
+                    paramsObj
+                ).ToDictionary(x => (int)x.id_cliente, x => (decimal)x.total_opps);
+
+                System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                sb.AppendLine("<html xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\" xmlns=\"http://www.w3.org/TR/REC-html40\">");
+                sb.AppendLine("<head>");
+                sb.AppendLine("<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\">");
+                sb.AppendLine("<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Ganancias Estimadas</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->");
+                sb.AppendLine("</head>");
+                sb.AppendLine("<body style=\"font-family: Calibri, Arial, sans-serif; margin: 20px;\">");
+                sb.AppendLine("  <table border=\"0\" style=\"border-collapse: collapse;\">");
+                sb.AppendLine("    <colgroup>");
+                sb.AppendLine("      <col width=\"50\">");  // N°
+                sb.AppendLine("      <col width=\"240\">"); // Empresa / Cliente
+                sb.AppendLine("      <col width=\"200\">"); // Contacto Principal
+                sb.AppendLine("      <col width=\"160\">"); // Ganancia Estimada
+                sb.AppendLine("      <col width=\"150\">"); // Periodo de Tiempo
+                sb.AppendLine("      <col width=\"180\">"); // Tipo de Trabajo
+                sb.AppendLine("      <col width=\"120\">"); // Estado
+                sb.AppendLine("      <col width=\"130\">"); // Fecha Registro
+                sb.AppendLine("    </colgroup>");
+
+                // Título
+                sb.AppendLine("    <tr>");
+                sb.AppendLine("      <td colspan=\"8\" style=\"font-size: 16pt; font-weight: bold; color: #1d3557; height: 38px; vertical-align: middle;\">Reporte de Ganancia Estimada por Periodo de Clientes</td>");
+                sb.AppendLine("    </tr>");
+                sb.AppendLine("    <tr>");
+                sb.AppendLine($"      <td colspan=\"8\" style=\"font-size: 10pt; color: #475569; height: 20px;\"><strong>Filtro aplicado:</strong> {HttpUtility.HtmlEncode(nombreFiltro)} | <strong>Generado el:</strong> {DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")}</td>");
+                sb.AppendLine("    </tr>");
+                sb.AppendLine("    <tr><td colspan=\"8\" style=\"height: 12px;\"></td></tr>");
+
+                // Encabezados
+                sb.AppendLine("    <tr style=\"background-color: #1d3557; height: 32px; color: #ffffff;\">");
+                sb.AppendLine("      <th style=\"background-color: #1d3557; color: #ffffff; font-weight: bold; border: 1px solid #1d3557; padding: 6px; text-align: center;\">N°</th>");
+                sb.AppendLine("      <th style=\"background-color: #1d3557; color: #ffffff; font-weight: bold; border: 1px solid #1d3557; padding: 6px; text-align: left;\">Empresa / Cliente</th>");
+                sb.AppendLine("      <th style=\"background-color: #1d3557; color: #ffffff; font-weight: bold; border: 1px solid #1d3557; padding: 6px; text-align: left;\">Contacto Principal</th>");
+                sb.AppendLine("      <th style=\"background-color: #1d3557; color: #ffffff; font-weight: bold; border: 1px solid #1d3557; padding: 6px; text-align: right;\">Ganancia Estimada ($)</th>");
+                sb.AppendLine("      <th style=\"background-color: #1d3557; color: #ffffff; font-weight: bold; border: 1px solid #1d3557; padding: 6px; text-align: center;\">Periodo de Tiempo</th>");
+                sb.AppendLine("      <th style=\"background-color: #1d3557; color: #ffffff; font-weight: bold; border: 1px solid #1d3557; padding: 6px; text-align: left;\">Tipo de Trabajo</th>");
+                sb.AppendLine("      <th style=\"background-color: #1d3557; color: #ffffff; font-weight: bold; border: 1px solid #1d3557; padding: 6px; text-align: center;\">Estado</th>");
+                sb.AppendLine("      <th style=\"background-color: #1d3557; color: #ffffff; font-weight: bold; border: 1px solid #1d3557; padding: 6px; text-align: center;\">Fecha Registro</th>");
+                sb.AppendLine("    </tr>");
+
+                int idx = 1;
+                decimal granTotal = 0m;
+                foreach (var c in listaClientes)
+                {
+                    decimal monto = 0m;
+                    if (c.ganancia_estimada.HasValue && c.ganancia_estimada.Value > 0)
+                        monto = c.ganancia_estimada.Value;
+                    else if (oppsPorCliente.ContainsKey(c.id_cliente) && oppsPorCliente[c.id_cliente] > 0)
+                        monto = oppsPorCliente[c.id_cliente];
+
+                    granTotal += monto;
+                    string rowBg = (idx % 2 == 0) ? "#f8fafc" : "#ffffff";
+                    string periodo = !string.IsNullOrWhiteSpace(c.periodo_tiempo) ? c.periodo_tiempo : "No especificado";
+                    string tipo = !string.IsNullOrWhiteSpace(c.tipo_trabajo) ? c.tipo_trabajo : "Estándar";
+                    string estadoColor = (c.estado ?? "Activo").Equals("Activo", StringComparison.OrdinalIgnoreCase) ? "#16a34a" : "#dc2626";
+
+                    sb.AppendLine($"    <tr style=\"background-color: {rowBg}; height: 26px; vertical-align: middle;\">");
+                    sb.AppendLine($"      <td style=\"border: 1px solid #cbd5e1; text-align: center;\">{idx}</td>");
+                    sb.AppendLine($"      <td style=\"border: 1px solid #cbd5e1; padding: 5px; font-weight: bold;\">{HttpUtility.HtmlEncode(c.empresa ?? c.nombre ?? "N/A")}</td>");
+                    sb.AppendLine($"      <td style=\"border: 1px solid #cbd5e1; padding: 5px;\">{HttpUtility.HtmlEncode(c.nombre ?? "N/A")}</td>");
+                    sb.AppendLine($"      <td style=\"border: 1px solid #cbd5e1; padding: 5px; text-align: right; font-weight: 600; mso-number-format:'\\$#,##0.00';\">${monto.ToString("N2")}</td>");
+                    sb.AppendLine($"      <td style=\"border: 1px solid #cbd5e1; text-align: center;\">{HttpUtility.HtmlEncode(periodo)}</td>");
+                    sb.AppendLine($"      <td style=\"border: 1px solid #cbd5e1; padding: 5px;\">{HttpUtility.HtmlEncode(tipo)}</td>");
+                    sb.AppendLine($"      <td style=\"border: 1px solid #cbd5e1; text-align: center; font-weight: bold; color: {estadoColor};\">{HttpUtility.HtmlEncode(c.estado ?? "Activo")}</td>");
+                    sb.AppendLine($"      <td style=\"border: 1px solid #cbd5e1; text-align: center;\">{(c.fecha_registro.HasValue ? c.fecha_registro.Value.ToString("dd/MM/yyyy") : "N/A")}</td>");
+                    sb.AppendLine("    </tr>");
+                    idx++;
+                }
+
+                // Fila Totalizadora
+                sb.AppendLine("    <tr style=\"background-color: #e2e8f0; height: 32px; font-weight: bold; border-top: 2px solid #1d3557;\">");
+                sb.AppendLine("      <td colspan=\"3\" style=\"border: 1px solid #cbd5e1; padding: 6px; text-align: right; font-size: 11pt;\">TOTAL ESTIMADO DE CARTERA:</td>");
+                sb.AppendLine($"      <td style=\"border: 1px solid #cbd5e1; padding: 6px; text-align: right; font-size: 11pt; color: #16a34a; font-weight: bold; mso-number-format:'\\$#,##0.00';\">${granTotal.ToString("N2")}</td>");
+                sb.AppendLine("      <td colspan=\"4\" style=\"border: 1px solid #cbd5e1; padding: 6px;\"></td>");
+                sb.AppendLine("    </tr>");
+
+                sb.AppendLine("  </table>");
+                sb.AppendLine("</body>");
+                sb.AppendLine("</html>");
+
+                byte[] buffer = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+                byte[] bom = new byte[] { 0xEF, 0xBB, 0xBF };
+                byte[] archivoFinal = bom.Concat(buffer).ToArray();
+
+                Response.Clear();
+                Response.Buffer = true;
+                Response.AddHeader("content-disposition", "attachment;filename=Reporte_Ganancias_Estimadas_CRM.xls");
+                Response.Charset = "UTF-8";
+                Response.ContentType = "application/vnd.ms-excel";
+                Response.BinaryWrite(archivoFinal);
+                Response.End();
             }
         }
     }

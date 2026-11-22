@@ -1,0 +1,7 @@
+Nombre,Apellido,Email,Telefono,Direccion,Ciudad,Estado,CodigoPostal,Empresa,ID_Cliente
+"Juan,Perez,juan.perez@example1.com,5551234567,""Calle 123, Piso 4"",Madrid,Madrid,28001,Acme Corp,001"
+"Maria,Gonzalez,maria.gonzalez@example1.com,5559876543,""Avenida Siempre Viva 742"",Barcelona,Cataluña,08001,Globex Inc,002"
+"Carlos,Lopez,LOPEZ.lopez@example1.com,5555555555,""Plaza Mayor 1"",Valencia,Comunidad Valenciana,46001,Initech,003"
+
+
+

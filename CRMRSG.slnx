@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="CRMRSG/CRMRSG.csproj" Id="e64969b0-3aaa-4b42-bd61-0d099041fe73" />
+  <Project Path="CRMRSG.Desktop/CRMRSG.Desktop.csproj" Id="a83f11e2-5d12-4b6a-913c-8a52d0f04a11" />
 </Solution>
