@@ -1,4 +1,5 @@
 @model List<CRMRSG.EntityFramework.usuario>
+@using CRMRSG.Controllers;
 
 @{
     ViewBag.Title = "Gestión de Usuarios";
@@ -248,19 +249,42 @@
 
                                         </div>
 
+                                        @if (AutenticacionController.EstaBloqueada(user.correo))
+                                        {
+                                            <div class="mt-1" id="wrap_badge_@user.id_usuario">
+                                                <span class="badge bg-danger fs-11" title="Cuenta bloqueada por múltiples intentos fallidos">
+                                                    <i class="fa fa-lock me-1"></i>Bloqueado
+                                                </span>
+                                            </div>
+                                        }
+
                                     </td>
 
 
                                     <td>
 
-                                        <a href="~/Bitacora?usuarioId=@user.id_usuario"
-                                           class="btn btn-sm btn-info-light"
-                                           title="Ver bitácora de actividad">
+                                        <div class="d-flex align-items-center gap-1">
+                                            <a href="~/Bitacora?usuarioId=@user.id_usuario"
+                                               class="btn btn-sm btn-info-light"
+                                               title="Ver bitácora de actividad">
 
-                                            <i class="fa fa-history"></i>
-                                            Historial
+                                                <i class="fa fa-history"></i>
+                                                Historial
 
-                                        </a>
+                                            </a>
+
+                                            @if (AutenticacionController.EstaBloqueada(user.correo))
+                                            {
+                                                <button type="button" 
+                                                        class="btn btn-sm btn-warning text-white btn-desbloquear-usuario"
+                                                        data-id="@user.id_usuario"
+                                                        data-nombre="@user.nombre @user.apellido"
+                                                        id="btn_desbloquear_@user.id_usuario"
+                                                        title="Desbloquear intentos de acceso">
+                                                    <i class="fa fa-unlock"></i> Desbloquear
+                                                </button>
+                                            }
+                                        </div>
 
                                     </td>
 
@@ -482,6 +506,8 @@
                             if (response.nuevoEstado) {
 
                                 label.text("Activo");
+                                $("#wrap_badge_" + userId).fadeOut();
+                                $("#btn_desbloquear_" + userId).fadeOut();
 
                             } else {
 
@@ -513,6 +539,50 @@
 
                 });
 
+            });
+
+            // Desbloquear usuario bloqueado por intentos fallidos
+            $(document).on("click", ".btn-desbloquear-usuario", function() {
+                var userId = $(this).data("id");
+                var userName = $(this).data("nombre");
+                var token = $('input[name="__RequestVerificationToken"]').val();
+                var btn = $(this);
+
+                Swal.fire({
+                    title: '¿Desbloquear cuenta?',
+                    text: 'Se restablecerán los intentos fallidos de ' + userName + ' y podrá volver a iniciar sesión de inmediato.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonColor: '#10c469',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: '<i class="fa fa-unlock me-1"></i> Sí, desbloquear',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        $.ajax({
+                            url: '@Url.Action("Desbloquear", "Usuarios")',
+                            type: 'POST',
+                            data: {
+                                id: userId,
+                                __RequestVerificationToken: token
+                            },
+                            success: function(res) {
+                                if (res.success) {
+                                    Swal.fire('¡Desbloqueada!', res.message, 'success');
+                                    btn.fadeOut();
+                                    $("#wrap_badge_" + userId).fadeOut();
+                                    $("#switch_" + userId).prop("checked", true);
+                                    $("#lbl_" + userId).text("Activo");
+                                } else {
+                                    Swal.fire('Error', res.message, 'error');
+                                }
+                            },
+                            error: function() {
+                                Swal.fire('Error', 'No se pudo comunicar con el servidor.', 'error');
+                            }
+                        });
+                    }
+                });
             });
 
 

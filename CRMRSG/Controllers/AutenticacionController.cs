@@ -33,6 +33,89 @@ namespace CRMRSG.Controllers
             new System.Collections.Concurrent.ConcurrentDictionary<string, int>(
                 System.StringComparer.OrdinalIgnoreCase);
 
+        private static readonly object _bloqueosLock = new object();
+        private static bool _bloqueosCargados = false;
+
+        private static string GetBloqueosFilePath()
+        {
+            string appData = System.Web.Hosting.HostingEnvironment.MapPath("~/App_Data");
+            if (string.IsNullOrEmpty(appData))
+            {
+                appData = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "App_Data");
+            }
+            if (!System.IO.Directory.Exists(appData))
+            {
+                System.IO.Directory.CreateDirectory(appData);
+            }
+            return System.IO.Path.Combine(appData, "bloqueos_usuarios.json");
+        }
+
+        private static void CargarBloqueos()
+        {
+            if (_bloqueosCargados) return;
+            lock (_bloqueosLock)
+            {
+                if (_bloqueosCargados) return;
+                try
+                {
+                    string path = GetBloqueosFilePath();
+                    if (System.IO.File.Exists(path))
+                    {
+                        string json = System.IO.File.ReadAllText(path);
+                        var data = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, int>>(json);
+                        if (data != null)
+                        {
+                            foreach (var kvp in data)
+                            {
+                                _intentosFallidos[kvp.Key] = kvp.Value;
+                            }
+                        }
+                    }
+                }
+                catch { }
+                _bloqueosCargados = true;
+            }
+        }
+
+        private static void GuardarBloqueos()
+        {
+            lock (_bloqueosLock)
+            {
+                try
+                {
+                    string path = GetBloqueosFilePath();
+                    var dict = new Dictionary<string, int>(_intentosFallidos, StringComparer.OrdinalIgnoreCase);
+                    string json = Newtonsoft.Json.JsonConvert.SerializeObject(dict, Newtonsoft.Json.Formatting.Indented);
+                    System.IO.File.WriteAllText(path, json);
+                }
+                catch { }
+            }
+        }
+
+        public static void DesbloquearCuenta(string correo)
+        {
+            if (!string.IsNullOrWhiteSpace(correo))
+            {
+                CargarBloqueos();
+                _intentosFallidos.TryRemove(correo.Trim(), out _);
+                GuardarBloqueos();
+            }
+        }
+
+        public static bool EstaBloqueada(string correo)
+        {
+            if (string.IsNullOrWhiteSpace(correo)) return false;
+            CargarBloqueos();
+            return _intentosFallidos.TryGetValue(correo.Trim(), out int intentos) && intentos >= 3;
+        }
+
+        public static int ObtenerIntentosFallidos(string correo)
+        {
+            if (string.IsNullOrWhiteSpace(correo)) return 0;
+            CargarBloqueos();
+            return _intentosFallidos.TryGetValue(correo.Trim(), out int intentos) ? intentos : 0;
+        }
+
         // POST: Autenticacion/Login
         [HttpPost]
         public ActionResult Login(string correo, string password)
@@ -42,6 +125,8 @@ namespace CRMRSG.Controllers
                 ViewBag.Error = "El correo y la contraseña son requeridos.";
                 return View();
             }
+
+            CargarBloqueos();
 
             // 1️⃣ Verificar si la cuenta está bloqueada por intentos previos
             if (_intentosFallidos.TryGetValue(correo, out int intentos) && intentos >= 3)
@@ -84,6 +169,7 @@ namespace CRMRSG.Controllers
                 ViewBag.Error = "Credenciales incorrectas.";
                 // Contabilizar intento fallido (aunque el usuario no exista)
                 _intentosFallidos.AddOrUpdate(correo, 1, (k, v) => v + 1);
+                GuardarBloqueos();
                 return View();
             }
 
@@ -98,11 +184,13 @@ namespace CRMRSG.Controllers
                 ViewBag.Error = "Contraseña incorrecta.";
                 // Incrementar contador de intentos fallidos para este correo
                 _intentosFallidos.AddOrUpdate(correo, 1, (k, v) => v + 1);
+                GuardarBloqueos();
                 return View();
             }
 
             // Login exitoso → resetear contador de intentos
             _intentosFallidos.TryRemove(correo, out _);
+            GuardarBloqueos();
 
             using (var conn = DbConnectionFactory.GetConnection())
             {
@@ -511,6 +599,9 @@ namespace CRMRSG.Controllers
                     commandType: CommandType.StoredProcedure
                 );
             }
+
+            // Desbloquear cuenta si estaba bloqueada por intentos fallidos
+            DesbloquearCuenta(usuario.correo);
 
             TempData["Success"] = "Contraseña restaurada con éxito. Ahora puede iniciar sesión con su nueva contraseña.";
             return RedirectToAction("Login");

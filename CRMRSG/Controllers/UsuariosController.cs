@@ -82,12 +82,66 @@ namespace CRMRSG.Controllers
                         p_correo = user.correo,
                         p_telefono = user.telefono,
                         p_estado = nuevoEstado ? 1 : 0,
-                        p_id_rol = user.id_rol // wait, the SP parameter is p_id_rol not p_id_role! Let's check: p_id_rol. Yes!
+                        p_id_rol = user.id_rol
                     },
                     commandType: CommandType.StoredProcedure
                 );
 
+                // Si se activa el usuario, desbloquear cualquier bloqueo de intentos fallidos
+                if (nuevoEstado)
+                {
+                    AutenticacionController.DesbloquearCuenta(user.correo);
+                }
+
                 return Json(new { success = true, nuevoEstado = nuevoEstado, message = "Estado actualizado con éxito" });
+            }
+        }
+
+        // POST: Usuarios/Desbloquear
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult Desbloquear(int id)
+        {
+            if (Session["RolId"] == null || (int)Session["RolId"] != 1)
+            {
+                return Json(new { success = false, message = "No autorizado" });
+            }
+
+            using (var db = DbConnectionFactory.GetConnection())
+            {
+                var user = db.QueryFirstOrDefault<usuario>(
+                    "sp_usuarios_obtener_por_id",
+                    new { p_id_usuario = id },
+                    commandType: CommandType.StoredProcedure
+                );
+
+                if (user == null)
+                {
+                    return Json(new { success = false, message = "Usuario no encontrado" });
+                }
+
+                // 1. Quitar bloqueo de intentos fallidos en memoria y disco
+                AutenticacionController.DesbloquearCuenta(user.correo);
+
+                // 2. Asegurarse de que esté activo en la base de datos
+                if (user.estado != true)
+                {
+                    db.Execute(
+                        "sp_usuarios_actualizar",
+                        new {
+                            p_id_usuario = user.id_usuario,
+                            p_nombre = user.nombre,
+                            p_apellido = user.apellido,
+                            p_correo = user.correo,
+                            p_telefono = user.telefono,
+                            p_estado = 1,
+                            p_id_rol = user.id_rol
+                        },
+                        commandType: CommandType.StoredProcedure
+                    );
+                }
+
+                return Json(new { success = true, message = "Cuenta desbloqueada exitosamente. El usuario ya puede iniciar sesión." });
             }
         }
 
