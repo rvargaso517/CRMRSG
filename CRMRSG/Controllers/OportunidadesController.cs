@@ -124,6 +124,16 @@ namespace CRMRSG.Controllers
                 ModelState.AddModelError("valor_estimado", "El valor estimado debe ser un número positivo mayor que cero.");
             }
 
+            // Validar que la fecha de cierre estimada no sea anterior a hoy (hora Costa Rica UTC-6)
+            DateTime hoyCR = DateTime.UtcNow.AddHours(-6).Date;
+            if (!string.IsNullOrWhiteSpace(fechaClose) && DateTime.TryParse(fechaClose, out DateTime parsedFechaClose))
+            {
+                if (parsedFechaClose.Date < hoyCR)
+                {
+                    ModelState.AddModelError("fechaClose", "La fecha de cierre estimada no puede ser anterior a hoy.");
+                }
+            }
+
             if (ModelState.IsValid)
             {
                 op.id_usuario = (int)Session["UsuarioId"];
@@ -265,6 +275,16 @@ namespace CRMRSG.Controllers
                 if (!op.valor_estimado.HasValue || op.valor_estimado.Value <= 0)
                 {
                     ModelState.AddModelError("valor_estimado", "El valor estimado debe ser un número positivo mayor que cero.");
+                }
+
+                // Validar que la fecha de cierre estimada no sea anterior a hoy (hora Costa Rica UTC-6)
+                DateTime hoyCR = DateTime.UtcNow.AddHours(-6).Date;
+                if (!string.IsNullOrWhiteSpace(fechaClose) && DateTime.TryParse(fechaClose, out DateTime parsedFechaCloseEdit))
+                {
+                    if (parsedFechaCloseEdit.Date < hoyCR)
+                    {
+                        ModelState.AddModelError("fechaClose", "La fecha de cierre estimada no puede ser anterior a hoy.");
+                    }
                 }
                 if (ModelState.IsValid)
                 {

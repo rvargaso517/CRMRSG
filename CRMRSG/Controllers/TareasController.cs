@@ -264,6 +264,13 @@ namespace CRMRSG.Controllers
                 return RedirectToAction("Index");
             }
 
+            // Validar que la fecha límite no sea anterior a hoy (hora Costa Rica UTC-6)
+            DateTime hoyCR = DateTime.UtcNow.AddHours(-6).Date;
+            if (nuevaTarea != null && nuevaTarea.fecha_limite.HasValue && nuevaTarea.fecha_limite.Value.Date < hoyCR)
+            {
+                ModelState.AddModelError("fecha_limite", "La fecha de vencimiento no puede ser anterior a hoy.");
+            }
+
             if (ModelState.IsValid)
             {
                 nuevaTarea.estado = "Pendiente";
@@ -472,6 +479,11 @@ namespace CRMRSG.Controllers
                     if (!string.IsNullOrWhiteSpace(nuevaFecha))
                     {
                         fLim = DateTime.Parse(nuevaFecha);
+                        DateTime hoyCR = DateTime.UtcNow.AddHours(-6).Date;
+                        if (fLim.Value.Date < hoyCR)
+                        {
+                            return Json(new { success = false, message = "La nueva fecha límite no puede ser anterior a hoy." });
+                        }
                     }
 
                     db.Execute(

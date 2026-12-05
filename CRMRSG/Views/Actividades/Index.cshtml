@@ -211,7 +211,7 @@
             <div class="modal-body">
                 <div class="form-group mb-3">
                     <label class="form-label">Nueva Fecha</label>
-                    <input type="date" id="posponer-act-fecha" class="form-control" required />
+                    <input type="date" id="posponer-act-fecha" class="form-control" min="@DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-dd")" required />
                 </div>
                 <div class="form-group mb-3">
                     <label class="form-label">Razón del Aplazamiento / Comentario</label>
@@ -290,8 +290,17 @@
 
             // Posponer Actividad
             var currentPosponerId = null;
+            function getHoyLocalActStr() {
+                var now = new Date();
+                return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            }
+            $('#posponer-act-fecha').attr('min', getHoyLocalActStr());
+
             $('.btn-posponer-actividad').on('click', function() {
                 currentPosponerId = $(this).data('id');
+                var hoy = getHoyLocalActStr();
+                $('#posponer-act-fecha').attr('min', hoy).val('');
+                $('#posponer-act-razon').val('');
                 $('#modal-posponer-actividad').modal('show');
             });
 
@@ -299,9 +308,15 @@
                 var razon = $('#posponer-act-razon').val();
                 var nuevaFecha = $('#posponer-act-fecha').val();
                 var token = $('input[name="__RequestVerificationToken"]').val();
+                var hoy = getHoyLocalActStr();
 
                 if (!nuevaFecha || !razon) {
                     Swal.fire('Campos requeridos', 'Debe especificar la nueva fecha y la razón.', 'warning');
+                    return;
+                }
+
+                if (nuevaFecha < hoy) {
+                    Swal.fire('Fecha inválida', 'No puede seleccionar una fecha anterior a hoy.', 'warning');
                     return;
                 }
 

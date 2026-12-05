@@ -596,6 +596,12 @@ namespace CRMRSG.Controllers
                 }
 
                 DateTime dateVal = DateTime.Parse(fecha);
+                DateTime hoyCR = DateTime.UtcNow.AddHours(-6).Date;
+                if (dateVal.Date < hoyCR)
+                {
+                    return Json(new { success = false, message = "No puede agendar una cita en una fecha anterior a hoy." });
+                }
+
                 TimeSpan timeVal = TimeSpan.Parse(hora);
                 int usuarioId = (int)Session["UsuarioId"];
 

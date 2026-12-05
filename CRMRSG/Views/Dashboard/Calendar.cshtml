@@ -168,7 +168,7 @@
                     <div class="row">
                         <div class="col-md-6 form-group mb-3">
                             <label class="form-label">Fecha</label>
-                            <input type="date" id="evt-fecha" class="form-control" required />
+                            <input type="date" id="evt-fecha" class="form-control" min="@DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-dd")" required />
                         </div>
                         <div class="col-md-6 form-group mb-3">
                             <label class="form-label">Hora</label>
@@ -267,6 +267,16 @@
                 $('#evt-contacto').val('');
             });
 
+            // Bloquear fechas anteriores a hoy en el modal de agendar evento
+            function getHoyLocalCalStr() {
+                var now = new Date();
+                return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            }
+            $('#evt-fecha').attr('min', getHoyLocalCalStr());
+            $('#modal-nuevo-evento').on('show.bs.modal', function () {
+                $('#evt-fecha').attr('min', getHoyLocalCalStr());
+            });
+
             // Guardar Evento mediante AJAX
             $('#btn-guardar-evento').on('click', function() {
                 var desc = $('#evt-descripcion').val();
@@ -276,9 +286,15 @@
                 var estado = $('#evt-estado').val();
                 var idCliente = $('#evt-cliente').val();
                 var idContacto = $('#evt-contacto').val();
+                var hoy = getHoyLocalCalStr();
 
                 if (!desc || !fecha || !hora || !lugar) {
-                    alert('Por favor complete todos los campos obligatorios.');
+                    Swal.fire('Campos requeridos', 'Por favor complete todos los campos obligatorios.', 'warning');
+                    return;
+                }
+
+                if (fecha < hoy) {
+                    Swal.fire('Fecha inválida', 'No puede agendar una cita en una fecha anterior a hoy.', 'warning');
                     return;
                 }
 

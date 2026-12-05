@@ -56,7 +56,7 @@
                     <div class="row">
                         <div class="col-md-6 form-group mb-3">
                             <label class="form-label">Fecha</label>
-                            <input type="date" name="fecha" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                            <input type="date" id="act_fecha" name="fecha" class="form-control" min="@DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-dd")" value="@DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-dd")" required />
                         </div>
                         <div class="col-md-6 form-group mb-3">
                             <label class="form-label">Hora</label>
@@ -129,5 +129,29 @@
         clienteSelect.addEventListener('change', filtrarContactos);
         // Run on load in case client is preselected
         filtrarContactos();
+
+        // Bloquear fechas anteriores a hoy
+        var fechaInput = document.getElementById('act_fecha');
+        var now = new Date();
+        var hoyLocal = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        if (fechaInput) {
+            fechaInput.setAttribute('min', hoyLocal);
+            if (!fechaInput.value || fechaInput.value < hoyLocal) {
+                fechaInput.value = hoyLocal;
+            }
+        }
+        var formAct = document.querySelector('form.form');
+        if (formAct) {
+            formAct.addEventListener('submit', function (e) {
+                if (fechaInput && fechaInput.value && fechaInput.value < hoyLocal) {
+                    e.preventDefault();
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire('Fecha inválida', 'La fecha de la actividad no puede ser anterior a hoy.', 'warning');
+                    } else {
+                        alert('La fecha de la actividad no puede ser anterior a hoy.');
+                    }
+                }
+            });
+        }
     })();
 </script>

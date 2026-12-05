@@ -84,7 +84,7 @@
                 <div class="card bg-light mt-3 p-3 border-0 rounded" id="programar-collapse" style="display: none;">
                     <h6 class="fw-bold mb-2">Programar fecha y hora de envío:</h6>
                     <div class="d-flex gap-2 align-items-center">
-                        <input type="datetime-local" id="programar-fecha-hora" class="form-control form-control-sm" style="max-width: 250px;" />
+                        <input type="datetime-local" id="programar-fecha-hora" class="form-control form-control-sm" min="@DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-ddTHH:mm")" style="max-width: 250px;" />
                         <button type="button" class="btn btn-sm btn-primary" id="btn-confirmar-programar">Confirmar Programación</button>
                     </div>
                 </div>

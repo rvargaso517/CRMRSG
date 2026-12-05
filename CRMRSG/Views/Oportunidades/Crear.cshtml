@@ -32,7 +32,7 @@
                 @Html.AntiForgeryToken()
 
                 <div class="box-body">
-                    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+                    @Html.ValidationSummary(false, "", new { @class = "text-danger" })
 
                     <div class="form-group mb-3">
                         <label class="form-label">Nombre de la Oportunidad</label>
@@ -70,7 +70,7 @@
                         </div>
                         <div class="col-md-6 form-group mb-3">
                             <label class="form-label">Fecha de Cierre Estimada</label>
-                            <input type="date" name="fechaClose" class="form-control" required />
+                            <input type="date" id="fechaClose" name="fechaClose" class="form-control" min="@DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-dd")" required />
                         </div>
                     </div>
 
@@ -92,7 +92,17 @@
 @section scripts {
     <script>
         $(document).ready(function () {
+            var now = new Date();
+            var hoyLocal = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            $('#fechaClose').attr('min', hoyLocal);
+
             $('form').on('submit', function (e) {
+                var fechaVal = $('#fechaClose').val();
+                if (fechaVal && fechaVal < hoyLocal) {
+                    e.preventDefault();
+                    Swal.fire('Fecha inválida', 'No puede seleccionar una fecha anterior a hoy.', 'warning');
+                    return false;
+                }
                 var etapa = $('select[name="etapa"]').val();
                 if (etapa === 'Cerrada Perdida') {
                     var desc = $('textarea[name="descripcion"]').val();

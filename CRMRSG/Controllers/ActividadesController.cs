@@ -157,6 +157,15 @@ namespace CRMRSG.Controllers
                 var desc = tipo_actividad + ": " + descripcion;
                 var dtFecha = DateTime.Parse(fecha);
                 var tsHora = TimeSpan.Parse(hora);
+
+                // Validar que la fecha de la actividad no sea anterior a hoy (hora Costa Rica UTC-6)
+                DateTime hoyCR = DateTime.UtcNow.AddHours(-6).Date;
+                if (dtFecha.Date < hoyCR)
+                {
+                    TempData["Error"] = "La fecha de la actividad no puede ser anterior a hoy.";
+                    return RedirectToAction("Crear");
+                }
+
                 int usuarioId = (int)Session["UsuarioId"];
 
                 using (var db = DbConnectionFactory.GetConnection())
@@ -306,6 +315,11 @@ namespace CRMRSG.Controllers
                     if (!string.IsNullOrWhiteSpace(nuevaFecha))
                     {
                         fVal = DateTime.Parse(nuevaFecha);
+                        DateTime hoyCR = DateTime.UtcNow.AddHours(-6).Date;
+                        if (fVal.Date < hoyCR)
+                        {
+                            return Json(new { success = false, message = "La nueva fecha de la actividad no puede ser anterior a hoy." });
+                        }
                     }
 
                     db.Execute(

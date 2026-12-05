@@ -29,6 +29,12 @@
             <form class="form" method="post" action="@Url.Action("Crear", "Tareas")">
                 @Html.AntiForgeryToken()
                 <div class="box-body">
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger">
+                            @Html.ValidationSummary(false, "")
+                        </div>
+                    }
                     <div class="form-group">
                         <label class="form-label">Asunto</label>
                         <input type="text" name="titulo" class="form-control" placeholder="Ej: Llamar para confirmar reunión" required>
@@ -37,7 +43,7 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="form-label">Fecha de Vencimiento</label>
-                                <input type="date" name="fecha_limite" class="form-control">
+                                <input type="date" id="fecha_limite" name="fecha_limite" class="form-control" min="@DateTime.UtcNow.AddHours(-6).ToString("yyyy-MM-dd")">
                             </div>
                         </div>
                         <div class="col-md-6">
@@ -143,6 +149,27 @@
 
         clienteSelect.addEventListener('change', filtrarContactos);
         filtrarContactos();
+
+        // Bloquear fechas anteriores a hoy
+        var fechaLimiteInput = document.getElementById('fecha_limite');
+        var now = new Date();
+        var hoyLocal = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        if (fechaLimiteInput) {
+            fechaLimiteInput.setAttribute('min', hoyLocal);
+        }
+        var formTarea = document.querySelector('form.form');
+        if (formTarea) {
+            formTarea.addEventListener('submit', function (e) {
+                if (fechaLimiteInput && fechaLimiteInput.value && fechaLimiteInput.value < hoyLocal) {
+                    e.preventDefault();
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire('Fecha inválida', 'La fecha de vencimiento no puede ser anterior a hoy.', 'warning');
+                    } else {
+                        alert('La fecha de vencimiento no puede ser anterior a hoy.');
+                    }
+                }
+            });
+        }
     })();
 </script>
 

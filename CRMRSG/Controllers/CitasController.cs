@@ -34,6 +34,13 @@ namespace CRMRSG.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Agendar(int id_cliente, string asunto, DateTime fecha_cita)
         {
+            DateTime hoyCR = DateTime.UtcNow.AddHours(-6).Date;
+            if (fecha_cita.Date < hoyCR)
+            {
+                TempData["Error"] = "No puede agendar una cita en una fecha anterior a hoy.";
+                return RedirectToAction("Index");
+            }
+
             int? currentUserId = Session["UsuarioId"] != null ? (int?)Session["UsuarioId"] : null;
 
             using (var db = DbConnectionFactory.GetConnection())

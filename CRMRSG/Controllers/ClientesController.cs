@@ -405,35 +405,43 @@ namespace CRMRSG.Controllers
                     return Json(new { success = false, message = "Cliente no encontrado." });
                 }
 
-                // Verificar dependencias antes de eliminar (contactos, notas, oportunidades)
-                var tieneContactos = db.ExecuteScalar<int>(
-                    "SELECT COUNT(1) FROM contacto_cliente WHERE id_cliente = @IdCliente",
-                    new { IdCliente = id }
-                ) > 0;
-                var tieneNotas = db.ExecuteScalar<int>(
-                    "SELECT COUNT(1) FROM nota_cliente WHERE id_cliente = @IdCliente",
-                    new { IdCliente = id }
-                ) > 0;
-                var tieneOportunidades = db.ExecuteScalar<int>(
-                    "SELECT COUNT(1) FROM oportunidades WHERE id_cliente = @IdCliente",
-                    new { IdCliente = id }
-                ) > 0;
-
-                if (tieneContactos || tieneNotas || tieneOportunidades)
-                {
-                    return Json(new {
-                        success = false,
-                        message = "No se puede eliminar el cliente porque tiene registros relacionados (contactos secundarios, notas u oportunidades comerciales)."
-                    });
-                }
-
                 try
                 {
-                    db.Execute(
-                        "sp_clientes_eliminar",
-                        new { p_id_cliente = id },
-                        commandType: CommandType.StoredProcedure
-                    );
+                    if (db.State != ConnectionState.Open)
+                    {
+                        db.Open();
+                    }
+
+                    using (var tx = db.BeginTransaction())
+                    {
+                        try
+                        {
+                            // Eliminar registros dependientes en orden seguro para evitar conflictos de llaves foráneas (citas, tareas, oportunidades, notas y contactos)
+                            db.Execute("DELETE FROM citas WHERE id_cliente = @IdCliente", new { IdCliente = id }, transaction: tx);
+                            db.Execute("DELETE FROM tareas WHERE id_cliente = @IdCliente", new { IdCliente = id }, transaction: tx);
+                            db.Execute("DELETE FROM oportunidades WHERE id_cliente = @IdCliente", new { IdCliente = id }, transaction: tx);
+                            db.Execute("DELETE FROM nota_cliente WHERE id_cliente = @IdCliente", new { IdCliente = id }, transaction: tx);
+
+                            // Limpiar posibles referencias a contactos secundarios del cliente antes de eliminarlos
+                            db.Execute("UPDATE citas SET id_contacto = NULL WHERE id_contacto IN (SELECT id_contacto FROM contacto_cliente WHERE id_cliente = @IdCliente)", new { IdCliente = id }, transaction: tx);
+                            db.Execute("UPDATE tareas SET id_contacto = NULL WHERE id_contacto IN (SELECT id_contacto FROM contacto_cliente WHERE id_cliente = @IdCliente)", new { IdCliente = id }, transaction: tx);
+                            db.Execute("DELETE FROM contacto_cliente WHERE id_cliente = @IdCliente", new { IdCliente = id }, transaction: tx);
+
+                            db.Execute(
+                                "sp_clientes_eliminar",
+                                new { p_id_cliente = id },
+                                transaction: tx,
+                                commandType: CommandType.StoredProcedure
+                            );
+
+                            tx.Commit();
+                        }
+                        catch
+                        {
+                            tx.Rollback();
+                            throw;
+                        }
+                    }
 
                     // Insertar en Bitácora (trazabilidad completa)
                     string ipAddress = Request.UserHostAddress ?? "127.0.0.1";
