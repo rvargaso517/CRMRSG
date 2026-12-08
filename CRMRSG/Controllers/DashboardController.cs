@@ -146,14 +146,6 @@ namespace CRMRSG.Controllers
                 ViewBag.EventosCancelados = estadosEventos.FirstOrDefault(e => e.Estado.ToLower().Contains("cancel") || e.Estado.ToLower() == "suspendida")?.Cantidad ?? 0;
                 ViewBag.EventosAplazados = estadosEventos.FirstOrDefault(e => e.Estado.ToLower().Contains("aplaz") || e.Estado.ToLower() == "aplazada")?.Cantidad ?? 0;
 
-                if (ViewBag.EventosCompletados == 0 && ViewBag.EventosPendientes == 0 && ViewBag.EventosCancelados == 0 && ViewBag.EventosAplazados == 0)
-                {
-                    ViewBag.EventosCompletados = 5;
-                    ViewBag.EventosPendientes = 8;
-                    ViewBag.EventosCancelados = 2;
-                    ViewBag.EventosAplazados = 3;
-                }
-
                 // Cantidad de Eventos por Fecha
                 string[] fechasLabels;
                 int[] cantidadesData;
@@ -175,7 +167,7 @@ namespace CRMRSG.Controllers
                     else
                     {
                         fechasLabels = new string[] { "08:00", "10:00", "12:00", "14:00", "16:00", "18:00", "20:00" };
-                        cantidadesData = new int[] { 1, 2, 0, 3, 1, 2, 0 };
+                        cantidadesData = new int[] { 0, 0, 0, 0, 0, 0, 0 };
                     }
                 }
                 else if (filtro == "semana")
@@ -195,11 +187,6 @@ namespace CRMRSG.Controllers
                         var dt = startOfWeek.AddDays(i);
                         fechasLabels[i] = dt.ToString("dd/MM");
                         cantidadesData[i] = grouped.FirstOrDefault(g => g.Fecha == dt)?.Cantidad ?? 0;
-                    }
-
-                    if (cantidadesData.All(c => c == 0))
-                    {
-                        cantidadesData = new int[] { 2, 4, 1, 3, 5, 2, 4 };
                     }
                 }
                 else if (filtro == "mes")
@@ -221,11 +208,6 @@ namespace CRMRSG.Controllers
                         fechasLabels[i] = dtStart.ToString("dd/MM");
                         cantidadesData[i] = grouped.Where(g => g.Fecha >= dtStart && g.Fecha <= dtEnd).Sum(g => g.Cantidad);
                     }
-
-                    if (cantidadesData.All(c => c == 0))
-                    {
-                        cantidadesData = new int[] { 3, 5, 2, 8, 4, 6, 9, 3, 7, 5 };
-                    }
                 }
                 else if (filtro == "anio")
                 {
@@ -245,11 +227,6 @@ namespace CRMRSG.Controllers
                         fechasLabels[i] = nombreMeses[i];
                         cantidadesData[i] = grouped.FirstOrDefault(g => g.Mes == (i + 1))?.Cantidad ?? 0;
                     }
-
-                    if (cantidadesData.All(c => c == 0))
-                    {
-                        cantidadesData = new int[] { 15, 22, 18, 30, 25, 35, 28, 40, 32, 45, 38, 50 };
-                    }
                 }
                 else // "todos"
                 {
@@ -267,7 +244,7 @@ namespace CRMRSG.Controllers
                     if (fechasLabels.Length == 0)
                     {
                         fechasLabels = new string[] { "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom" };
-                        cantidadesData = new int[] { 3, 5, 2, 7, 6, 1, 4 };
+                        cantidadesData = new int[] { 0, 0, 0, 0, 0, 0, 0 };
                     }
                 }
 
@@ -292,16 +269,6 @@ namespace CRMRSG.Controllers
                        GROUP BY cl.empresa ORDER BY Total DESC LIMIT 5",
                     paramsObj
                 ).Select(x => new { Cliente = (string)x.Cliente, Total = (decimal)x.Total }).ToList();
-
-                if (gananciasClientes.Count == 0)
-                {
-                    var todosClientes = db.Query<cliente>("sp_clientes_listar", commandType: CommandType.StoredProcedure).Take(5).ToList();
-                    int idx = 0;
-                    gananciasClientes = todosClientes.Select(c => new {
-                        Cliente = c.empresa ?? c.nombre,
-                        Total = (decimal)((++idx) * 12500)
-                    }).OrderByDescending(x => x.Total).ToList();
-                }
 
                 ViewBag.GananciasLabels = gananciasClientes.Select(x => x.Cliente).ToArray();
                 ViewBag.GananciasData = gananciasClientes.Select(x => x.Total).ToArray();
@@ -349,18 +316,6 @@ namespace CRMRSG.Controllers
                         Periodo = periodo,
                         Fecha = c.fecha_registro ?? DateTime.MinValue
                     });
-                }
-
-                // Solo mostrar muestra si la base de datos completa no tiene ningún cliente registrado
-                if (listaFinalEstimados.Count == 0 && filtro == "todos")
-                {
-                    int totalEnBd = db.QuerySingle<int>("SELECT COUNT(*) FROM clientes");
-                    if (totalEnBd == 0)
-                    {
-                        listaFinalEstimados.Add(new { Cliente = "Tech Innovations", Monto = 45000m, Periodo = "6 meses", Fecha = DateTime.Today.AddMonths(-5) });
-                        listaFinalEstimados.Add(new { Cliente = "Soluciones Globales", Monto = 30000m, Periodo = "3 meses", Fecha = DateTime.Today.AddMonths(-3) });
-                        listaFinalEstimados.Add(new { Cliente = "Initech S.A.", Monto = 18000m, Periodo = "2 meses", Fecha = DateTime.Today.AddMonths(-1) });
-                    }
                 }
 
                 ViewBag.GananciaEstimadaLabels = listaFinalEstimados.Select(x => (string)x.Cliente).ToArray();

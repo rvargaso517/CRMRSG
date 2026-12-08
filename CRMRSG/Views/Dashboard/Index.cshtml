@@ -505,7 +505,8 @@ if ($('#eventos-line-chart').length > 0) {
                 stops: [0, 90, 100]
             }
         },
-        dataLabels: { enabled: false }
+        dataLabels: { enabled: false },
+        noData: { text: 'Sin citas registradas aún', style: { color: chartLabelColor, fontSize: '14px' } }
     };
     new ApexCharts(document.querySelector("#eventos-line-chart"), optionsLine).render();
 }
@@ -516,9 +517,10 @@ if ($('#estados-donut-chart').length > 0) {
     var pendientes = Number(@(ViewBag.EventosPendientes ?? 0));
     var cancelados = Number(@(ViewBag.EventosCancelados ?? 0));
     var aplazados = Number(@(ViewBag.EventosAplazados ?? 0));
+    var totalEstados = completados + pendientes + cancelados + aplazados;
 
     var optionsDonut = {
-        series: [completados, pendientes, cancelados, aplazados],
+        series: totalEstados > 0 ? [completados, pendientes, cancelados, aplazados] : [],
         chart: {
             type: 'donut',
             height: 320,
@@ -528,6 +530,7 @@ if ($('#estados-donut-chart').length > 0) {
         theme: { mode: chartThemeMode },
         labels: ['Completadas', 'Pendientes', 'Canceladas', 'Aplazadas'],
         colors: selectedColors.donut,
+        noData: { text: 'Sin citas registradas aún (0)', style: { color: chartLabelColor, fontSize: '14px' } },
         dataLabels: {
             enabled: false
         },
@@ -555,10 +558,10 @@ if ($('#ganancias-bar-chart').length > 0) {
     var montosGanancias = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.GananciasData ?? new List<decimal>()));
 
     var optionsBar = {
-        series: [{
+        series: montosGanancias && montosGanancias.length > 0 ? [{
             name: 'Ganancias',
             data: montosGanancias
-        }],
+        }] : [],
         chart: {
             type: 'bar',
             height: 320,
@@ -641,7 +644,8 @@ if ($('#ganancias-bar-chart').length > 0) {
         },
         legend: {
             show: false // Se oculta porque las barras distribuidas ya tienen los nombres en el eje X
-        }
+        },
+        noData: { text: 'Sin ganancias registradas aún', style: { color: chartLabelColor, fontSize: '14px' } }
     };
     new ApexCharts(document.querySelector("#ganancias-bar-chart"), optionsBar).render();
 }
@@ -653,10 +657,11 @@ if ($('#ganancia-periodo-chart').length > 0) {
     var periodosEstimados = @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.GananciaEstimadaPeriodos ?? new string[0]));
 
     var optionsEstimado = {
-        series: [{
+        series: montosEstimados && montosEstimados.length > 0 ? [{
             name: 'Ganancia Estimada',
             data: montosEstimados
-        }],
+        }] : [],
+        noData: { text: 'Sin clientes registrados aún', style: { color: chartLabelColor, fontSize: '14px' } },
         chart: {
             type: 'bar',
             height: 350,
